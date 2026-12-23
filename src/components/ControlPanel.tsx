@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { FocusMode, WeaponType } from '../model/sightModel';
 
 interface ControlPanelProps {
@@ -10,10 +10,10 @@ interface ControlPanelProps {
   onReset: () => void;
 }
 
-const FOCUS_OPTIONS: readonly { mode: FocusMode; label: string; recommended?: boolean }[] = [
-  { mode: 'target', label: 'Target focus' },
-  { mode: 'front', label: 'Front focus', recommended: true },
-  { mode: 'rear', label: 'Rear focus' },
+const FOCUS_OPTIONS: readonly { mode: FocusMode; label: string; sublabel: string }[] = [
+  { mode: 'target', label: 'Target focus', sublabel: '(sometimes)' },
+  { mode: 'front', label: 'Front focus', sublabel: '(most often)' },
+  { mode: 'rear', label: 'Rear focus', sublabel: '(never)' },
 ];
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({
@@ -66,7 +66,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           aria-label="Eye focus"
           className="inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0"
         >
-          {FOCUS_OPTIONS.map(({ mode, label, recommended }) => {
+          {FOCUS_OPTIONS.map(({ mode, label, sublabel }) => {
             const isActive = focusMode === mode;
             return (
               <button
@@ -74,24 +74,19 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 type="button"
                 onClick={() => onSelectFocusMode(mode)}
                 aria-pressed={isActive}
-                aria-label={recommended ? `${label} (recommended)` : label}
-                title={recommended ? 'Recommended: keep the front sight sharp' : undefined}
-                className={`focus-ring inline-flex items-center gap-1 min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
+                aria-label={`${label} ${sublabel}`}
+                className={`focus-ring inline-flex flex-col items-center justify-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 py-0.5 rounded whitespace-nowrap transition-colors ${
                   isActive
                     ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
                     : 'text-[#57524A] hover:text-[#2C2925]'
                 }`}
               >
-                {recommended && (
-                  <Check
-                    className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${
-                      isActive ? 'text-[#2B7A4B]' : 'text-[#3D8559]'
-                    }`}
-                    strokeWidth={2.6}
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{label}</span>
+                <span className="text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium leading-[1.15]">
+                  {label}
+                </span>
+                <span className="text-[8px] min-[390px]:text-[8.5px] sm:text-[9px] font-light leading-[1.1] text-[#7A746A]">
+                  {sublabel}
+                </span>
               </button>
             );
           })}

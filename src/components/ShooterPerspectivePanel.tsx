@@ -134,22 +134,10 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
   `;
 
   // 3 Eye Focus Modes (left-to-right): Target focus, Front focus (correct default), Rear focus
-  const targetFilter =
-    state.focusMode === 'front'
-      ? 'url(#blur-target-soft)'
-      : state.focusMode === 'rear'
-      ? 'url(#blur-target-deep)'
-      : undefined;
-  const frontFilter =
-    state.focusMode === 'target' || state.focusMode === 'rear'
-      ? 'url(#blur-front-soft)'
-      : undefined;
-  const rearFilter =
-    state.focusMode === 'front'
-      ? 'url(#blur-rear-mild)'
-      : state.focusMode === 'target'
-      ? 'url(#blur-rear-deep)'
-      : undefined;
+  // Every out-of-focus sight shares the exact same blur (2.6); out-of-focus target stays soft (1.8).
+  const targetFilter = state.focusMode === 'target' ? undefined : 'url(#blur-target-soft)';
+  const frontFilter = state.focusMode === 'front' ? undefined : 'url(#blur-sight)';
+  const rearFilter = state.focusMode === 'rear' ? undefined : 'url(#blur-sight)';
 
   return (
     <section
@@ -208,16 +196,7 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
             <filter id="blur-target-soft" x="-15%" y="-15%" width="130%" height="130%">
               <feGaussianBlur stdDeviation="1.8" />
             </filter>
-            <filter id="blur-target-deep" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="2.8" />
-            </filter>
-            <filter id="blur-front-soft" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="1.6" />
-            </filter>
-            <filter id="blur-rear-mild" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="1.1" />
-            </filter>
-            <filter id="blur-rear-deep" x="-15%" y="-15%" width="130%" height="130%">
+            <filter id="blur-sight" x="-15%" y="-15%" width="130%" height="130%">
               <feGaussianBlur stdDeviation="2.6" />
             </filter>
           </defs>
@@ -323,7 +302,7 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
               cx={frontPt.x}
               cy={frontPt.y + 6.5}
               r="3"
-              fill="#D4B06A"
+              fill="#DCD6C8"
               stroke="#1E2125"
               strokeWidth="0.6"
             />
