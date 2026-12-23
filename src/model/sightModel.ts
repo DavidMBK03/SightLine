@@ -9,7 +9,7 @@
 
 export type SightType = 'notch' | 'ring';
 export type WeaponType = 'rifle' | 'handgun';
-export type FocusMode = 'front' | 'target' | 'all';
+export type FocusMode = 'target' | 'front' | 'rear';
 
 export interface Vec2 {
   x: number;
@@ -132,12 +132,12 @@ export const POV_VIEW = {
   angularScale: 1700,
 } as const;
 
-/** Default opens with Notch sight, Rifle, Target focus */
+/** Default opens with Notch sight, Rifle, Front sight focus (correct focal plane) */
 export const INITIAL_SIGHT_STATE: SightState = {
   yawRad: 0,
   pitchRad: 0,
   weaponType: 'rifle',
-  focusMode: 'target',
+  focusMode: 'front',
 };
 
 export interface AimPreset {

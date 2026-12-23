@@ -25,19 +25,13 @@ An interactive visual iron sight alignment simulator designed to make sight geom
 ### Landscape Experience
 
 <p align="center">
-  <img src="screenshots/phone-landscape.png" width="100%" alt="SightLine running on a phone in landscape orientation">
-</p>
-
-<p align="center">
-  <img src="screenshots/tablet-landscape.png" width="100%" alt="SightLine running on a tablet in landscape orientation">
+  <img src="screenshots/phone-landscape.png" width="90%" alt="SightLine running on a phone in landscape orientation">
 </p>
 
 ### Portrait Experience
 
 <p align="center">
-  <img src="screenshots/phone-portrait.png" width="48%" alt="SightLine running on a phone in portrait orientation">
-  &nbsp;
-  <img src="screenshots/tablet-portrait.png" width="48%" alt="SightLine running on a tablet in portrait orientation">
+  <img src="screenshots/phone-portrait.png" width="42%" alt="SightLine running on a phone in portrait orientation">
 </p>
 
 ---
@@ -69,6 +63,13 @@ Both perspectives are rendered from a shared geometric model, maintaining visual
 SightLine is a Progressive Web App (PWA) with zero external dependencies, no account required, and no cookies or tracking. After opening it once while connected to the internet, all core files are saved locally on your device so it launches and runs completely offline—at the range, in a classroom, or in airplane mode.
 
 When your device reconnects online, SightLine automatically checks for and downloads newer versions.
+
+<p align="center">
+  <img src="public/icon.svg" width="112" height="112" alt="The SightLine app icon">
+  <br>
+  <strong>The SightLine app icon</strong><br>
+  Once installed, SightLine appears on your home screen with this icon.
+</p>
 
 ### iPhone & iPad (Safari)
 
