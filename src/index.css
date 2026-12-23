@@ -168,6 +168,14 @@
   }
 }
 
+/* Compact portrait phone footer (< 640px wide) */
+@media (orientation: portrait) and (max-width: 639px) {
+  .footer-bar {
+    padding-top: 9px;
+    padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Portrait phone looping drum focus slider styles */
 .focus-slider-track {
   touch-action: pan-y;

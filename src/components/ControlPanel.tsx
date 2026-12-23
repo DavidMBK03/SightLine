@@ -260,13 +260,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   };
 
   const weaponButtonClass = (active: boolean) =>
-    isPhone
-      ? `focus-ring inline-flex items-center justify-center min-h-[44px] px-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${
+    isPortraitPhone
+      ? `focus-ring inline-flex items-center justify-center h-full px-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${
           active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
         }`
-      : `focus-ring inline-flex items-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
-          active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
-        }`;
+      : isLandscapePhone
+        ? `focus-ring inline-flex items-center justify-center min-h-[44px] px-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${
+            active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
+          }`
+        : `focus-ring inline-flex items-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
+            active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
+          }`;
 
   return (
     <nav
@@ -279,7 +283,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <div
         role="group"
         aria-label="Weapon type"
-        className="inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0"
+        className={`inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0 ${
+          isPortraitPhone ? 'h-[44px]' : ''
+        }`}
       >
         <button
           type="button"
@@ -301,10 +307,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {/* Middle: Looping focus slider on portrait phones, compact row on landscape phones, unchanged on desktop */}
       {isPortraitPhone ? (
-        <div className="relative flex-1 min-w-0 max-w-[148px] mt-[3px]">
+        <div className="relative flex-1 min-w-0 max-w-[148px]">
           <span
             id={focusLabelId}
-            className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 z-30 px-2 py-[2px] rounded-full bg-[#F5F1EA] border border-[#CEC6B7] text-[11px] font-medium leading-none tracking-[0.01em] text-[#57524A] whitespace-nowrap"
+            className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-[42%] z-30 px-2 py-[1px] rounded-full bg-[#F5F1EA] border border-[#CEC6B7] text-[11px] font-medium leading-none tracking-[0.01em] text-[#57524A] whitespace-nowrap"
           >
             Eye focus
           </span>
@@ -317,7 +323,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             onPointerUp={finishSliderPointer}
             onPointerCancel={finishSliderPointer}
             onKeyDown={handleFocusKeyDown}
-            className="focus-slider-track relative w-full h-[62px] rounded-md bg-[#E4DDD0] border border-[#CEC6B7] overflow-hidden select-none"
+            className="focus-slider-track relative w-full h-[46px] rounded-md bg-[#E4DDD0] border border-[#CEC6B7] overflow-hidden select-none"
           >
             {/* Cylindrical drum shading: darkest at far edges, completely clear before centered item */}
             <div
@@ -350,24 +356,20 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       : 'none',
                     zIndex: isActive ? 20 : 5,
                   }}
-                  className={`focus-slider-item focus-ring absolute left-1/2 top-[calc(50%+5px)] inline-flex flex-col items-center justify-center min-h-[44px] min-w-[44px] py-1 rounded whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'px-1.5 bg-[#FAF8F3] border border-[#D0C8BA] text-[#2C2925] shadow-[0_1px_3px_rgba(44,41,37,0.14),0_1px_1px_rgba(44,41,37,0.08)]'
-                      : 'px-0.5 border border-transparent text-[#57524A] hover:text-[#2C2925]'
-                  }`}
+                  className="focus-slider-item focus-ring absolute left-1/2 top-1/2 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded whitespace-nowrap cursor-pointer"
                 >
-                  <span
-                    className={
-                      isActive
-                        ? 'text-[13px] font-medium leading-[1.15]'
-                        : 'text-[12px] font-medium leading-[1.15]'
-                    }
-                  >
-                    {shortLabel}
-                  </span>
-                  {isActive && (
-                    <span className="text-[11px] font-normal leading-[1.1] text-[#57524A]">
-                      {sublabel}
+                  {isActive ? (
+                    <span className="mt-[8px] inline-flex flex-col items-center justify-center px-1.5 py-[2px] rounded bg-[#FAF8F3] border border-[#D0C8BA] text-[#2C2925] shadow-[0_1px_3px_rgba(44,41,37,0.14),0_1px_1px_rgba(44,41,37,0.08)]">
+                      <span className="text-[13px] font-medium leading-[1.05]">
+                        {shortLabel}
+                      </span>
+                      <span className="text-[11px] font-normal leading-none text-[#57524A]">
+                        {sublabel}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="mt-[8px] px-0.5 text-[12px] font-medium leading-[1.05] text-[#57524A] hover:text-[#2C2925]">
+                      {shortLabel}
                     </span>
                   )}
                 </button>
@@ -415,9 +417,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       ? 'transform 350ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms cubic-bezier(0.22, 1, 0.36, 1)'
                       : 'none',
                   }}
-                  className="focus-slider-item pointer-events-none absolute left-1/2 top-[calc(50%+5px)] z-[5] inline-flex flex-col items-center justify-center min-h-[44px] min-w-[44px] px-1 py-1 text-[#57524A] whitespace-nowrap"
+                  className="focus-slider-item pointer-events-none absolute left-1/2 top-1/2 z-[5] inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[#57524A] whitespace-nowrap"
                 >
-                  <span className="text-[12px] font-medium leading-[1.15]">
+                  <span className="mt-[8px] px-0.5 text-[12px] font-medium leading-[1.05]">
                     {opt.shortLabel}
                   </span>
                 </span>
