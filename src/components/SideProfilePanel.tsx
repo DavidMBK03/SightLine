@@ -676,78 +676,61 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
             />
           </g>
 
-          {/* Fixed Eye Marker */}
-          <g aria-hidden="true">
-            <circle
-              cx={SIDE_VIEW.eyeScreenX}
-              cy={SIDE_VIEW.sightAxisY}
-              r="7.2"
-              fill="rgba(63, 102, 128, 0.14)"
-              stroke="#3F6680"
-              strokeWidth="1.1"
-            />
-            <circle cx={SIDE_VIEW.eyeScreenX} cy={SIDE_VIEW.sightAxisY} r="2.6" fill="#3F6680" />
-          </g>
-
-          {/* Always-Visible Clean Component Labels */}
+          {/* Always-Visible Clean Component Labels (Rear sight & Front sight only) */}
           <g className="pointer-events-none select-none">
-            <text
-              x={SIDE_VIEW.eyeScreenX}
-              y="108"
-              textAnchor="middle"
-              fontSize="11"
-              fontWeight="600"
-              fill="#3F6680"
-            >
-              Eye (fixed)
-            </text>
-            <line
-              x1={SIDE_VIEW.eyeScreenX}
-              y1="113"
-              x2={SIDE_VIEW.eyeScreenX}
-              y2={SIDE_VIEW.sightAxisY - 10}
-              stroke="#3F6680"
-              strokeWidth="0.9"
-              strokeDasharray="2 2"
-              opacity="0.65"
-            />
+            {(() => {
+              const labelY = Math.min(108, rearWorld.y - 26, frontWorld.y - 26);
+              const rearLabelX = isHandgun ? rearWorld.x - 10 : rearWorld.x;
+              const frontLabelX = isHandgun ? frontWorld.x + 10 : frontWorld.x;
+              const rearAnchor = isHandgun ? 'end' : 'middle';
+              const frontAnchor = isHandgun ? 'start' : 'middle';
+              const rearLineStartX = isHandgun ? rearWorld.x - 12 : rearWorld.x;
+              const frontLineStartX = isHandgun ? frontWorld.x + 12 : frontWorld.x;
 
-            <text x={rearWorld.x} y="108" textAnchor="middle" fontSize="11" fontWeight="500" fill="#2C2925">
-              Rear notch
-            </text>
-            <line
-              x1={rearWorld.x}
-              y1="113"
-              x2={rearWorld.x}
-              y2={rearWorld.y - 8}
-              stroke="#57524A"
-              strokeWidth="0.85"
-              opacity="0.55"
-            />
+              return (
+                <>
+                  <text
+                    x={rearLabelX}
+                    y={labelY}
+                    textAnchor={rearAnchor}
+                    fontSize="11"
+                    fontWeight="500"
+                    fill="#2C2925"
+                  >
+                    Rear sight
+                  </text>
+                  <line
+                    x1={rearLineStartX}
+                    y1={labelY + 5}
+                    x2={rearWorld.x}
+                    y2={rearWorld.y - 8}
+                    stroke="#57524A"
+                    strokeWidth="0.85"
+                    opacity="0.55"
+                  />
 
-            <text x={frontWorld.x + 8} y="118" textAnchor="middle" fontSize="11" fontWeight="500" fill="#2C2925">
-              Front post
-            </text>
-            <line
-              x1={frontWorld.x + 4}
-              y1="123"
-              x2={frontWorld.x}
-              y2={frontWorld.y - 8}
-              stroke="#57524A"
-              strokeWidth="0.85"
-              opacity="0.55"
-            />
-
-            <text
-              x={target.center.x}
-              y={target.tr.y - 10}
-              textAnchor="middle"
-              fontSize="11"
-              fontWeight="600"
-              fill="#2C2925"
-            >
-              Target
-            </text>
+                  <text
+                    x={frontLabelX}
+                    y={labelY}
+                    textAnchor={frontAnchor}
+                    fontSize="11"
+                    fontWeight="500"
+                    fill="#2C2925"
+                  >
+                    Front sight
+                  </text>
+                  <line
+                    x1={frontLineStartX}
+                    y1={labelY + 5}
+                    x2={frontWorld.x}
+                    y2={frontWorld.y - 8}
+                    stroke="#57524A"
+                    strokeWidth="0.85"
+                    opacity="0.55"
+                  />
+                </>
+              );
+            })()}
           </g>
         </svg>
       </div>

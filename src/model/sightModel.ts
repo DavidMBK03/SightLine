@@ -133,20 +133,6 @@ export const INITIAL_SIGHT_STATE: SightState = {
   focusMode: 'front',
 };
 
-export interface AimPreset {
-  id: string;
-  title: string;
-  yawDeg: number;
-  pitchDeg: number;
-}
-
-export const AIM_PRESETS: readonly AimPreset[] = [
-  { id: 'centered', title: 'Centered', yawDeg: 0, pitchDeg: 0 },
-  { id: 'high', title: 'Up', yawDeg: 0, pitchDeg: 3.4 },
-  { id: 'left', title: 'Left', yawDeg: -3.8, pitchDeg: 0 },
-  { id: 'low-right', title: 'Down & right', yawDeg: 3.2, pitchDeg: -2.8 },
-];
-
 export function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
@@ -159,10 +145,6 @@ export function clampAngles(yawRad: number, pitchRad: number): { yawRad: number;
     pitchRad: clamp(pitchRad, -maxPitch, maxPitch),
   };
 }
-
-/** Exact visual radii in Shooter's POV SVG units */
-export const TARGET_INNER_BLACK_PX = (MODEL.targetRadius / MODEL.targetZ) * POV_VIEW.angularScale * 0.08;
-export const LASER_OUTER_WHITE_PX = 4.9; // inner red r=4.2 + outer white stroke 1.4/2
 
 /**
  * Platform-aware magnetic center snap radius in Shooter's POV SVG pixels:

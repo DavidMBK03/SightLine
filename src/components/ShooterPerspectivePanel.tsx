@@ -324,7 +324,7 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
           </g>
 
           {/* Zero-lag letter-hugging luminous glow on blank lower steel face below U-notch */}
-          <g className="pointer-events-none select-none" aria-live="polite">
+          <g className="pointer-events-none select-none" aria-hidden="true">
             {(() => {
               const statusY =
                 rearPt.y + notchDepth + Math.max(42, (POV_VIEW.height - (rearPt.y + notchDepth)) * 0.34);
@@ -386,6 +386,9 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
             })()}
           </g>
         </svg>
+        <span role="status" className="sr-only">
+          {geom.isOnBullseye ? 'On-center' : 'Off-center'}
+        </span>
       </div>
     </section>
   );

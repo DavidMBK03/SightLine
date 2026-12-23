@@ -34,6 +34,7 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (showWelcome) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const stepDeg = event.shiftKey ? 0.6 : 0.25;
 
       if (event.key === 'ArrowUp') {
