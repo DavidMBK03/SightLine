@@ -173,17 +173,19 @@ export const LASER_OUTER_WHITE_PX = 4.9; // inner red r=4.2 + outer white stroke
 
 /**
  * Platform-aware magnetic center snap radius in Shooter's POV SVG pixels:
- *   - Mobile:  tight inner assist (~9.5px, well inside darkest center circle)
- *   - Tablet:  lighter assist (~6.2px)
- *   - Desktop: minimal subtle assist (~3.6px)
+ *   - Mobile:  touch assist (~9.5px, well inside darkest center circle)
+ *   - Tablet:  lighter touch assist (~6.2px)
+ *   - Desktop: tight assist (~2.8px, mouse/trackpad precision)
  */
 export function getSnapRadiusPx(): number {
   if (typeof window === 'undefined') return 6.2;
   const minDim = Math.min(window.innerWidth, window.innerHeight);
+  const finePointer = Boolean(window.matchMedia?.('(pointer: fine)').matches);
 
+  if (finePointer && window.innerWidth >= 900) return 2.8;
   if (minDim < 550) return 9.5;
   if (minDim < 880) return 6.2;
-  return 3.6;
+  return 2.8;
 }
 
 /** Distance in Shooter's POV SVG pixels from exact target center for raw weapon angles */
