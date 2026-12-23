@@ -114,7 +114,15 @@
     line-height: 1.2;
   }
 }
-@media (pointer: coarse) and (min-width: 700px) and (min-height: 700px) {
+/* Desktop (mouse / trackpad): 17px panel titles */
+@media (pointer: fine) and (min-width: 640px) and (min-height: 500px) {
+  .panel-title {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+}
+/* All tablets (uses any-pointer: coarse so Surface Pro with mouse still matches; placed after desktop to win cascade) */
+@media (any-pointer: coarse) and (min-width: 700px) and (min-height: 700px) {
   .panel-header-inner {
     height: 56px;
   }
@@ -130,10 +138,21 @@
     font-size: 24px;
   }
 }
-@media (pointer: fine) and (min-width: 640px) and (min-height: 500px) {
+/* Large tablets (iPad Pro & Surface Pro, shorter side >= 780px) */
+@media (any-pointer: coarse) and (min-width: 780px) and (min-height: 780px) {
+  .panel-header-inner {
+    height: 62px;
+  }
   .panel-title {
-    font-size: 17px;
+    font-size: 22px;
     line-height: 1.2;
+  }
+  .sightline-brand-sm .sightline-brand-icon {
+    width: 36px;
+    height: 30px;
+  }
+  .sightline-brand-sm .sightline-brand-text {
+    font-size: 27px;
   }
 }
 

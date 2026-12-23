@@ -47,7 +47,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 }) => {
   const isPortraitPhone = useMediaMatches('(orientation: portrait) and (max-width: 639px)');
   const isLandscapePhone = useMediaMatches('(orientation: landscape) and (max-height: 499px)');
-  const isTablet = useMediaMatches('(pointer: coarse) and (min-width: 700px) and (min-height: 700px)');
+  const isTablet = useMediaMatches('(any-pointer: coarse) and (min-width: 700px) and (min-height: 700px)');
+  const isLargeTablet = useMediaMatches('(any-pointer: coarse) and (min-width: 780px) and (min-height: 780px)');
   const isDesktop = !isPortraitPhone && !isLandscapePhone && !isTablet;
   const prefersReducedMotion = useMediaMatches('(prefers-reduced-motion: reduce)');
 
@@ -261,17 +262,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   };
 
   const weaponButtonClass = (active: boolean) =>
-    isTablet
-      ? `focus-ring inline-flex items-center justify-center h-full px-3 rounded text-[16px] font-medium whitespace-nowrap transition-colors ${
+    isLargeTablet
+      ? `focus-ring inline-flex items-center justify-center h-full px-2.5 min-[860px]:px-3 rounded text-[18px] font-medium whitespace-nowrap transition-colors ${
           active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
         }`
-      : isPortraitPhone || isLandscapePhone
-        ? `focus-ring inline-flex items-center justify-center h-full px-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${
+      : isTablet
+        ? `focus-ring inline-flex items-center justify-center h-full px-3 rounded text-[16px] font-medium whitespace-nowrap transition-colors ${
             active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
           }`
-        : `focus-ring inline-flex items-center justify-center h-full px-3 rounded text-[15px] font-medium whitespace-nowrap transition-colors ${
-            active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
-          }`;
+        : isPortraitPhone || isLandscapePhone
+          ? `focus-ring inline-flex items-center justify-center h-full px-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${
+              active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
+            }`
+          : `focus-ring inline-flex items-center justify-center h-full px-3 rounded text-[15px] font-medium whitespace-nowrap transition-colors ${
+              active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
+            }`;
 
   return (
     <nav
@@ -279,11 +284,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       className={`footer-bar bg-[#F5F1EA] border-t border-[#D6CFC2] shrink-0 ${
         isDesktop
           ? 'grid grid-cols-[1fr_auto_1fr] items-center gap-3 overflow-x-auto'
-          : isPortraitPhone
-            ? 'flex items-center justify-between gap-1.5 overflow-hidden'
-            : isLandscapePhone
-              ? 'flex items-center justify-between gap-2 overflow-hidden'
-              : 'flex items-center justify-between gap-2.5 overflow-hidden'
+          : isTablet
+            ? 'grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 overflow-hidden'
+            : isPortraitPhone
+              ? 'flex items-center justify-between gap-1.5 overflow-hidden'
+              : 'flex items-center justify-between gap-2 overflow-hidden'
       }`}
     >
       {/* Left: Rifle / Handgun */}
@@ -291,11 +296,13 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         role="group"
         aria-label="Weapon type"
         className={`inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0 ${
-          isTablet
-            ? 'h-[52px]'
-            : isDesktop
-              ? 'h-[48px] justify-self-start'
-              : 'h-[44px]'
+          isLargeTablet
+            ? 'h-[56px] justify-self-start'
+            : isTablet
+              ? 'h-[52px] justify-self-start'
+              : isDesktop
+                ? 'h-[48px] justify-self-start'
+                : 'h-[44px]'
         }`}
       >
         <button
@@ -445,9 +452,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           className={`inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0 ${
             isLandscapePhone
               ? 'h-[44px]'
-              : isTablet
-                ? 'h-[52px] mr-auto'
-                : 'h-[48px] justify-self-center'
+              : isLargeTablet
+                ? 'h-[56px] justify-self-center'
+                : isTablet
+                  ? 'h-[52px] justify-self-center'
+                  : 'h-[48px] justify-self-center'
           }`}
         >
           {FOCUS_OPTIONS.map(({ mode, label, sublabel }) => {
@@ -460,43 +469,53 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 aria-pressed={isActive}
                 aria-label={`${label} ${sublabel}`}
                 className={
-                  isTablet
-                    ? `focus-ring inline-flex flex-col items-center justify-center h-full px-3 py-0.5 rounded whitespace-nowrap transition-colors ${
+                  isLargeTablet
+                    ? `focus-ring inline-flex flex-col items-center justify-center h-full px-2.5 min-[860px]:px-3.5 py-0.5 rounded whitespace-nowrap transition-colors ${
                         isActive
                           ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
                           : 'text-[#57524A] hover:text-[#2C2925]'
                       }`
-                    : isLandscapePhone
-                      ? `focus-ring inline-flex flex-col items-center justify-center h-full px-2.5 py-0.5 rounded whitespace-nowrap transition-colors ${
+                    : isTablet
+                      ? `focus-ring inline-flex flex-col items-center justify-center h-full px-3 py-0.5 rounded whitespace-nowrap transition-colors ${
                           isActive
                             ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
                             : 'text-[#57524A] hover:text-[#2C2925]'
                         }`
-                      : `focus-ring inline-flex flex-col items-center justify-center h-full px-3 py-0.5 rounded whitespace-nowrap transition-colors ${
-                          isActive
-                            ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
-                            : 'text-[#57524A] hover:text-[#2C2925]'
-                        }`
+                      : isLandscapePhone
+                        ? `focus-ring inline-flex flex-col items-center justify-center h-full px-2.5 py-0.5 rounded whitespace-nowrap transition-colors ${
+                            isActive
+                              ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
+                              : 'text-[#57524A] hover:text-[#2C2925]'
+                          }`
+                        : `focus-ring inline-flex flex-col items-center justify-center h-full px-3 py-0.5 rounded whitespace-nowrap transition-colors ${
+                            isActive
+                              ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
+                              : 'text-[#57524A] hover:text-[#2C2925]'
+                          }`
                 }
               >
                 <span
                   className={
-                    isTablet
-                      ? 'text-[16px] font-medium leading-[1.1]'
-                      : isLandscapePhone
-                        ? 'text-[13px] font-medium leading-[1.1]'
-                        : 'text-[15px] font-medium leading-[1.1]'
+                    isLargeTablet
+                      ? 'text-[18px] font-medium leading-[1.1]'
+                      : isTablet
+                        ? 'text-[16px] font-medium leading-[1.1]'
+                        : isLandscapePhone
+                          ? 'text-[13px] font-medium leading-[1.1]'
+                          : 'text-[15px] font-medium leading-[1.1]'
                   }
                 >
                   {label}
                 </span>
                 <span
                   className={
-                    isTablet
-                      ? 'text-[13px] font-normal leading-[1.05] text-[#57524A]'
-                      : isLandscapePhone
-                        ? 'text-[11px] font-normal leading-[1.05] text-[#57524A]'
-                        : 'text-[12px] font-normal leading-[1.05] text-[#57524A]'
+                    isLargeTablet
+                      ? 'text-[14px] font-normal leading-[1.05] text-[#57524A]'
+                      : isTablet
+                        ? 'text-[13px] font-normal leading-[1.05] text-[#57524A]'
+                        : isLandscapePhone
+                          ? 'text-[11px] font-normal leading-[1.05] text-[#57524A]'
+                          : 'text-[12px] font-normal leading-[1.05] text-[#57524A]'
                   }
                 >
                   {sublabel}
@@ -512,18 +531,24 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         type="button"
         onClick={onReset}
         className={
-          isTablet
-            ? 'focus-ring inline-flex items-center justify-center gap-1.5 h-[52px] px-3 rounded-md text-[16px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
-            : isPortraitPhone || isLandscapePhone
-              ? 'focus-ring inline-flex items-center justify-center gap-1 h-[44px] px-2 rounded-md text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
-              : 'focus-ring inline-flex items-center justify-center gap-1.5 h-[48px] px-3 justify-self-end rounded-md text-[15px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+          isLargeTablet
+            ? 'focus-ring inline-flex items-center justify-center gap-1.5 h-[56px] px-2.5 min-[860px]:px-3.5 justify-self-end rounded-md text-[18px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+            : isTablet
+              ? 'focus-ring inline-flex items-center justify-center gap-1.5 h-[52px] px-3 justify-self-end rounded-md text-[16px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+              : isPortraitPhone || isLandscapePhone
+                ? 'focus-ring inline-flex items-center justify-center gap-1 h-[44px] px-2 rounded-md text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+                : 'focus-ring inline-flex items-center justify-center gap-1.5 h-[48px] px-3 justify-self-end rounded-md text-[15px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
         }
         title="Reset to center"
         aria-label="Reset to center"
       >
         <RotateCcw
           className={
-            isTablet || isDesktop ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'
+            isLargeTablet
+              ? 'w-[18px] h-[18px] shrink-0'
+              : isTablet || isDesktop
+                ? 'w-4 h-4 shrink-0'
+                : 'w-3.5 h-3.5 shrink-0'
           }
           aria-hidden="true"
         />

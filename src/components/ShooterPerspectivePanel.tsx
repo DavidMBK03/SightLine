@@ -29,12 +29,32 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [svgScale, setSvgScale] = useState(1);
+  const [isSmallTabletPortrait, setIsSmallTabletPortrait] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? Boolean(
+          window.matchMedia?.(
+            '(any-pointer: coarse) and (orientation: portrait) and (min-width: 700px) and (max-width: 779px)'
+          ).matches
+        )
+      : false
+  );
   const dragStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number }>({
     x: 0,
     y: 0,
     yaw: 0,
     pitch: 0,
   });
+
+  useEffect(() => {
+    const mq = window.matchMedia?.(
+      '(any-pointer: coarse) and (orientation: portrait) and (min-width: 700px) and (max-width: 779px)'
+    );
+    if (!mq) return;
+    const sync = () => setIsSmallTabletPortrait(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     const el = svgRef.current;
@@ -348,7 +368,11 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
           {/* Zero-lag letter-hugging luminous glow on blank lower steel face below U-notch */}
           <g className="pointer-events-none select-none" aria-hidden="true">
             {(() => {
-              const statusFontSize = Math.max(14.5, Math.min(40, 13 / Math.max(0.25, svgScale)));
+              const targetStatusScreenPx = isSmallTabletPortrait ? 16 : 13;
+              const statusFontSize = Math.max(
+                14.5,
+                Math.min(40, targetStatusScreenPx / Math.max(0.25, svgScale))
+              );
               const glowScale = statusFontSize / 14.5;
               const notchBottom = rearPt.y + notchDepth;
               const desiredStatusY =

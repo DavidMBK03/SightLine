@@ -56,6 +56,16 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [svgScale, setSvgScale] = useState(1);
+  const [isAnyTablet, setIsAnyTablet] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? Boolean(window.matchMedia?.('(any-pointer: coarse) and (min-width: 700px) and (min-height: 700px)').matches)
+      : false
+  );
+  const [isLargeTablet, setIsLargeTablet] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? Boolean(window.matchMedia?.('(any-pointer: coarse) and (min-width: 780px) and (min-height: 780px)').matches)
+      : false
+  );
   const [isDesktopPointer, setIsDesktopPointer] = useState<boolean>(() =>
     typeof window !== 'undefined'
       ? Boolean(window.matchMedia?.('(pointer: fine) and (min-width: 640px) and (min-height: 500px)').matches)
@@ -69,12 +79,23 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
   });
 
   useEffect(() => {
-    const mq = window.matchMedia?.('(pointer: fine) and (min-width: 640px) and (min-height: 500px)');
-    if (!mq) return;
-    const sync = () => setIsDesktopPointer(mq.matches);
+    const mqTablet = window.matchMedia?.('(any-pointer: coarse) and (min-width: 700px) and (min-height: 700px)');
+    const mqLarge = window.matchMedia?.('(any-pointer: coarse) and (min-width: 780px) and (min-height: 780px)');
+    const mqDesktop = window.matchMedia?.('(pointer: fine) and (min-width: 640px) and (min-height: 500px)');
+    const sync = () => {
+      if (mqTablet) setIsAnyTablet(mqTablet.matches);
+      if (mqLarge) setIsLargeTablet(mqLarge.matches);
+      if (mqDesktop) setIsDesktopPointer(mqDesktop.matches);
+    };
     sync();
-    mq.addEventListener?.('change', sync);
-    return () => mq.removeEventListener?.('change', sync);
+    mqTablet?.addEventListener?.('change', sync);
+    mqLarge?.addEventListener?.('change', sync);
+    mqDesktop?.addEventListener?.('change', sync);
+    return () => {
+      mqTablet?.removeEventListener?.('change', sync);
+      mqLarge?.removeEventListener?.('change', sync);
+      mqDesktop?.removeEventListener?.('change', sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -715,9 +736,9 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
           {/* Always-Visible Clean Component Labels (Rear sight & Front sight only) */}
           <g className="pointer-events-none select-none">
             {(() => {
-              const targetScreenPx = isDesktopPointer ? 14 : 11;
+              const targetScreenPx = isLargeTablet ? 16 : !isAnyTablet && isDesktopPointer ? 14 : 11;
               const sideLabelFontSize = Math.max(
-                targetScreenPx,
+                11,
                 Math.min(30, targetScreenPx / Math.max(0.25, svgScale))
               );
               const isScaledUp = sideLabelFontSize > 12.5;
