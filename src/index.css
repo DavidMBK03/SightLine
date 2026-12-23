@@ -111,18 +111,6 @@
   outline-offset: 2px;
 }
 
-/* Lightweight GPU-friendly letter-hugging glows for rear sight indicator */
-.status-text-on {
-  text-shadow:
-    0 0 3px rgba(132, 224, 154, 0.95),
-    0 0 7px rgba(85, 201, 112, 0.68);
-}
-.status-text-off {
-  text-shadow:
-    0 0 3px rgba(242, 134, 116, 0.95),
-    0 0 7px rgba(217, 90, 69, 0.68);
-}
-
 /* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
   .motion-smooth {

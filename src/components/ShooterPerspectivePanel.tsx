@@ -339,9 +339,8 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
               const statusY =
                 rearPt.y + notchDepth + Math.max(42, (POV_VIEW.height - (rearPt.y + notchDepth)) * 0.34);
               const label = geom.isOnBullseye ? 'On-center' : 'Off-center';
-              const coreFill = geom.isOnBullseye ? '#C4F5CE' : '#FFD0C7';
-              const glowColor = geom.isOnBullseye ? '#5FD07A' : '#DF624D';
-              const innerGlow = geom.isOnBullseye ? '#8CF0A4' : '#F28A78';
+              const glowColor = geom.isOnBullseye ? '#4FD46F' : '#E05742';
+              const innerGlow = geom.isOnBullseye ? '#7CE896' : '#F2806D';
               return (
                 <>
                   <text
@@ -357,7 +356,7 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
                     strokeWidth="6.5"
                     strokeLinejoin="round"
                     strokeLinecap="round"
-                    strokeOpacity="0.18"
+                    strokeOpacity="0.28"
                     aria-hidden="true"
                   >
                     {label}
@@ -372,10 +371,10 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
                     letterSpacing="0.04em"
                     fill="none"
                     stroke={innerGlow}
-                    strokeWidth="3"
+                    strokeWidth="3.2"
                     strokeLinejoin="round"
                     strokeLinecap="round"
-                    strokeOpacity="0.34"
+                    strokeOpacity="0.58"
                     aria-hidden="true"
                   >
                     {label}
@@ -388,8 +387,7 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
                     fontSize="14.5"
                     fontWeight="600"
                     letterSpacing="0.04em"
-                    fill={coreFill}
-                    className={geom.isOnBullseye ? 'status-text-on' : 'status-text-off'}
+                    fill="#FFFFFF"
                   >
                     {label}
                   </text>
