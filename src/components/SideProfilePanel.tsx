@@ -56,12 +56,26 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [svgScale, setSvgScale] = useState(1);
+  const [isDesktopPointer, setIsDesktopPointer] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? Boolean(window.matchMedia?.('(pointer: fine) and (min-width: 640px) and (min-height: 500px)').matches)
+      : false
+  );
   const dragStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number }>({
     x: 0,
     y: 0,
     yaw: 0,
     pitch: 0,
   });
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(pointer: fine) and (min-width: 640px) and (min-height: 500px)');
+    if (!mq) return;
+    const sync = () => setIsDesktopPointer(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     const el = svgRef.current;
@@ -701,7 +715,11 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
           {/* Always-Visible Clean Component Labels (Rear sight & Front sight only) */}
           <g className="pointer-events-none select-none">
             {(() => {
-              const sideLabelFontSize = Math.max(11, Math.min(30, 11 / Math.max(0.25, svgScale)));
+              const targetScreenPx = isDesktopPointer ? 14 : 11;
+              const sideLabelFontSize = Math.max(
+                targetScreenPx,
+                Math.min(30, targetScreenPx / Math.max(0.25, svgScale))
+              );
               const isScaledUp = sideLabelFontSize > 12.5;
               const maxLabelY = isScaledUp ? 98 : 108;
               const minLabelY = sideLabelFontSize + 6;

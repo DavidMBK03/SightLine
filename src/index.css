@@ -130,6 +130,12 @@
     font-size: 24px;
   }
 }
+@media (pointer: fine) and (min-width: 640px) and (min-height: 500px) {
+  .panel-title {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+}
 
 /* Footer padding: edge-to-edge background, controls clear safe areas & home indicator */
 .footer-bar {

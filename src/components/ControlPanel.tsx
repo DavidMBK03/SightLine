@@ -48,6 +48,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   const isPortraitPhone = useMediaMatches('(orientation: portrait) and (max-width: 639px)');
   const isLandscapePhone = useMediaMatches('(orientation: landscape) and (max-height: 499px)');
   const isTablet = useMediaMatches('(pointer: coarse) and (min-width: 700px) and (min-height: 700px)');
+  const isDesktop = !isPortraitPhone && !isLandscapePhone && !isTablet;
   const prefersReducedMotion = useMediaMatches('(prefers-reduced-motion: reduce)');
 
   const sliderTrackRef = useRef<HTMLDivElement | null>(null);
@@ -268,21 +269,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         ? `focus-ring inline-flex items-center justify-center h-full px-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${
             active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
           }`
-        : `focus-ring inline-flex items-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
+        : `focus-ring inline-flex items-center justify-center h-full px-3 rounded text-[15px] font-medium whitespace-nowrap transition-colors ${
             active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
           }`;
 
   return (
     <nav
       aria-label="Visualizer controls"
-      className={`flex items-center justify-between footer-bar bg-[#F5F1EA] border-t border-[#D6CFC2] shrink-0 ${
-        isPortraitPhone
-          ? 'gap-1.5 overflow-hidden'
-          : isLandscapePhone
-            ? 'gap-2 overflow-hidden'
-            : isTablet
-              ? 'gap-2.5 overflow-hidden'
-              : 'gap-1.5 sm:gap-2 overflow-x-auto'
+      className={`footer-bar bg-[#F5F1EA] border-t border-[#D6CFC2] shrink-0 ${
+        isDesktop
+          ? 'grid grid-cols-[1fr_auto_1fr] items-center gap-3 overflow-x-auto'
+          : isPortraitPhone
+            ? 'flex items-center justify-between gap-1.5 overflow-hidden'
+            : isLandscapePhone
+              ? 'flex items-center justify-between gap-2 overflow-hidden'
+              : 'flex items-center justify-between gap-2.5 overflow-hidden'
       }`}
     >
       {/* Left: Rifle / Handgun */}
@@ -290,7 +291,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         role="group"
         aria-label="Weapon type"
         className={`inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0 ${
-          isTablet ? 'h-[52px]' : isPortraitPhone || isLandscapePhone ? 'h-[44px]' : ''
+          isTablet
+            ? 'h-[52px]'
+            : isDesktop
+              ? 'h-[48px] justify-self-start'
+              : 'h-[44px]'
         }`}
       >
         <button
@@ -438,7 +443,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           role="group"
           aria-label="Eye focus"
           className={`inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0 ${
-            isLandscapePhone ? 'h-[44px]' : isTablet ? 'h-[52px] mr-auto' : 'mr-auto'
+            isLandscapePhone
+              ? 'h-[44px]'
+              : isTablet
+                ? 'h-[52px] mr-auto'
+                : 'h-[48px] justify-self-center'
           }`}
         >
           {FOCUS_OPTIONS.map(({ mode, label, sublabel }) => {
@@ -463,7 +472,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                             ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
                             : 'text-[#57524A] hover:text-[#2C2925]'
                         }`
-                      : `focus-ring inline-flex flex-col items-center justify-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 py-0.5 rounded whitespace-nowrap transition-colors ${
+                      : `focus-ring inline-flex flex-col items-center justify-center h-full px-3 py-0.5 rounded whitespace-nowrap transition-colors ${
                           isActive
                             ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
                             : 'text-[#57524A] hover:text-[#2C2925]'
@@ -476,7 +485,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       ? 'text-[16px] font-medium leading-[1.1]'
                       : isLandscapePhone
                         ? 'text-[13px] font-medium leading-[1.1]'
-                        : 'text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium leading-[1.15]'
+                        : 'text-[15px] font-medium leading-[1.1]'
                   }
                 >
                   {label}
@@ -487,7 +496,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       ? 'text-[13px] font-normal leading-[1.05] text-[#57524A]'
                       : isLandscapePhone
                         ? 'text-[11px] font-normal leading-[1.05] text-[#57524A]'
-                        : 'text-[8px] min-[390px]:text-[8.5px] sm:text-[9px] font-light leading-[1.1] text-[#7A746A]'
+                        : 'text-[12px] font-normal leading-[1.05] text-[#57524A]'
                   }
                 >
                   {sublabel}
@@ -507,14 +516,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             ? 'focus-ring inline-flex items-center justify-center gap-1.5 h-[52px] px-3 rounded-md text-[16px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
             : isPortraitPhone || isLandscapePhone
               ? 'focus-ring inline-flex items-center justify-center gap-1 h-[44px] px-2 rounded-md text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
-              : 'focus-ring inline-flex items-center justify-center gap-1.5 h-[40px] px-2.5 sm:px-3 rounded-md text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+              : 'focus-ring inline-flex items-center justify-center gap-1.5 h-[48px] px-3 justify-self-end rounded-md text-[15px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
         }
         title="Reset to center"
         aria-label="Reset to center"
       >
         <RotateCcw
           className={
-            isTablet ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'
+            isTablet || isDesktop ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'
           }
           aria-hidden="true"
         />
