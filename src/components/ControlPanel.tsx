@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { FocusMode, WeaponType } from '../model/sightModel';
 
@@ -10,11 +10,33 @@ interface ControlPanelProps {
   onReset: () => void;
 }
 
-const FOCUS_OPTIONS: readonly { mode: FocusMode; label: string; sublabel: string }[] = [
-  { mode: 'target', label: 'Target focus', sublabel: '(sometimes)' },
-  { mode: 'front', label: 'Front focus', sublabel: '(most often)' },
-  { mode: 'rear', label: 'Rear focus', sublabel: '(never)' },
+const FOCUS_OPTIONS: readonly {
+  mode: FocusMode;
+  shortLabel: string;
+  label: string;
+  sublabel: string;
+}[] = [
+  { mode: 'target', shortLabel: 'Target', label: 'Target focus', sublabel: '(sometimes)' },
+  { mode: 'front', shortLabel: 'Front', label: 'Front focus', sublabel: '(most often)' },
+  { mode: 'rear', shortLabel: 'Rear', label: 'Rear focus', sublabel: '(never)' },
 ];
+
+function useMediaMatches(query: string): boolean {
+  const [matches, setMatches] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? Boolean(window.matchMedia?.(query).matches) : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const sync = () => setMatches(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, [query]);
+
+  return matches;
+}
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({
   weaponType,
@@ -23,48 +45,393 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onSelectFocusMode,
   onReset,
 }) => {
+  const isPortraitPhone = useMediaMatches('(orientation: portrait) and (max-width: 639px)');
+  const isLandscapePhone = useMediaMatches('(orientation: landscape) and (max-height: 499px)');
+  const prefersReducedMotion = useMediaMatches('(prefers-reduced-motion: reduce)');
+  const isPhone = isPortraitPhone || isLandscapePhone;
+
+  const sliderTrackRef = useRef<HTMLDivElement | null>(null);
+  const focusLabelId = useId();
+  const [trackWidth, setTrackWidth] = useState(190);
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const [slideAnim, setSlideAnim] = useState<{
+    ghostRel: 2 | -2;
+    wrapMode: FocusMode;
+    shiftPx: number;
+    phase: 'prepare' | 'run';
+  } | null>(null);
+
+  const raf1Ref = useRef<number | null>(null);
+  const raf2Ref = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
+
+  const clearAnimTimers = () => {
+    if (raf1Ref.current !== null) {
+      cancelAnimationFrame(raf1Ref.current);
+      raf1Ref.current = null;
+    }
+    if (raf2Ref.current !== null) {
+      cancelAnimationFrame(raf2Ref.current);
+      raf2Ref.current = null;
+    }
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearAnimTimers, []);
+
+  const dragStateRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    dragging: boolean;
+  }>({ pointerId: null, startX: 0, dragging: false });
+  const suppressClickRef = useRef(false);
+
+  const activeIdx = Math.max(
+    0,
+    FOCUS_OPTIONS.findIndex((o) => o.mode === focusMode)
+  );
+
+  const currentRels = FOCUS_OPTIONS.reduce(
+    (acc, opt, idx) => {
+      const raw = (idx - activeIdx + FOCUS_OPTIONS.length) % FOCUS_OPTIONS.length;
+      acc[opt.mode] = raw === 2 ? -1 : raw;
+      return acc;
+    },
+    {} as Record<FocusMode, number>
+  );
+
+  useEffect(() => {
+    if (!isPortraitPhone) return;
+    const el = sliderTrackRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 0) setTrackWidth(w);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isPortraitPhone]);
+
+  // Tuck only the outer few pixels of each side word past the track edge so most of every word stays recognizable
+  const stepPx = Math.max(52, (trackWidth - 2) / 2 - 8.5);
+
+  const startSlideTransition = (ghostRel: 2 | -2, wrapMode: FocusMode, startShiftPx: number) => {
+    clearAnimTimers();
+    if (prefersReducedMotion || Math.abs(startShiftPx) < 0.5) {
+      setSlideAnim(null);
+      return;
+    }
+    setSlideAnim({ ghostRel, wrapMode, shiftPx: startShiftPx, phase: 'prepare' });
+    raf1Ref.current = requestAnimationFrame(() => {
+      raf2Ref.current = requestAnimationFrame(() => {
+        setSlideAnim((prev) => (prev ? { ...prev, shiftPx: 0, phase: 'run' } : null));
+        settleTimerRef.current = window.setTimeout(() => {
+          setSlideAnim(null);
+        }, 370);
+      });
+    });
+  };
+
+  const selectWithSlide = (nextMode: FocusMode, dir: 1 | -1, startDragPx = 0) => {
+    if (nextMode === focusMode && Math.abs(startDragPx) < 0.5) return;
+    const nextIdx = FOCUS_OPTIONS.findIndex((o) => o.mode === nextMode);
+    if (nextIdx === -1) return;
+    const wrapIdx = dir === 1 ? (nextIdx + 1) % FOCUS_OPTIONS.length : (nextIdx - 1 + FOCUS_OPTIONS.length) % FOCUS_OPTIONS.length;
+    const wrapMode = FOCUS_OPTIONS[wrapIdx].mode;
+    const startShiftPx = startDragPx + dir * stepPx;
+    onSelectFocusMode(nextMode);
+    startSlideTransition(dir === 1 ? -2 : 2, wrapMode, startShiftPx);
+  };
+
+  const handleSliderPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPortraitPhone) return;
+    clearAnimTimers();
+    setSlideAnim(null);
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      dragging: false,
+    };
+    suppressClickRef.current = false;
+  };
+
+  const handleSliderPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPortraitPhone) return;
+    const ds = dragStateRef.current;
+    if (ds.pointerId !== event.pointerId) return;
+    const dx = event.clientX - ds.startX;
+    if (!ds.dragging && Math.abs(dx) > 6) {
+      ds.dragging = true;
+      setIsDragging(true);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Safe fallback
+      }
+    }
+    if (ds.dragging) {
+      setDragOffsetPx(Math.max(-stepPx * 0.9, Math.min(stepPx * 0.9, dx)));
+    }
+  };
+
+  const finishSliderPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPortraitPhone) return;
+    const ds = dragStateRef.current;
+    if (ds.pointerId !== event.pointerId) return;
+    const dx = event.clientX - ds.startX;
+    const clampedDragPx = Math.max(-stepPx * 0.9, Math.min(stepPx * 0.9, dx));
+    const wasDragging = ds.dragging;
+
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Safe fallback
+    }
+
+    dragStateRef.current = { pointerId: null, startX: 0, dragging: false };
+    setIsDragging(false);
+    setDragOffsetPx(0);
+
+    if (wasDragging) {
+      suppressClickRef.current = true;
+      setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 80);
+
+      const threshold = 24;
+      if (dx <= -threshold) {
+        selectWithSlide(
+          FOCUS_OPTIONS[(activeIdx + 1) % FOCUS_OPTIONS.length].mode,
+          1,
+          clampedDragPx
+        );
+      } else if (dx >= threshold) {
+        selectWithSlide(
+          FOCUS_OPTIONS[(activeIdx - 1 + FOCUS_OPTIONS.length) % FOCUS_OPTIONS.length].mode,
+          -1,
+          clampedDragPx
+        );
+      } else if (Math.abs(clampedDragPx) >= 1) {
+        // Settle gently back to center if swipe didn't cross threshold
+        const dir: 1 | -1 = clampedDragPx < 0 ? 1 : -1;
+        const wrapIdx =
+          dir === 1
+            ? (activeIdx - 1 + FOCUS_OPTIONS.length) % FOCUS_OPTIONS.length
+            : (activeIdx + 1) % FOCUS_OPTIONS.length;
+        startSlideTransition(dir === 1 ? 2 : -2, FOCUS_OPTIONS[wrapIdx].mode, clampedDragPx);
+      }
+    }
+  };
+
+  const handleFocusClick = (mode: FocusMode) => {
+    if (suppressClickRef.current) return;
+    const rel = currentRels[mode];
+    if (rel === 0) return;
+    selectWithSlide(mode, rel === 1 ? 1 : -1);
+  };
+
+  const handleFocusKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isPortraitPhone) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      event.stopPropagation();
+      selectWithSlide(
+        FOCUS_OPTIONS[(activeIdx - 1 + FOCUS_OPTIONS.length) % FOCUS_OPTIONS.length].mode,
+        -1
+      );
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      event.stopPropagation();
+      selectWithSlide(
+        FOCUS_OPTIONS[(activeIdx + 1) % FOCUS_OPTIONS.length].mode,
+        1
+      );
+    }
+  };
+
+  const weaponButtonClass = (active: boolean) =>
+    isPhone
+      ? `focus-ring inline-flex items-center justify-center min-h-[44px] px-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${
+          active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
+        }`
+      : `focus-ring inline-flex items-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
+          active ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs' : 'text-[#57524A] hover:text-[#2C2925]'
+        }`;
+
   return (
     <nav
       aria-label="Visualizer controls"
-      className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4 footer-pad bg-[#F5F1EA] border-t border-[#D6CFC2] shrink-0 overflow-x-auto"
+      className={`flex items-center justify-between footer-bar bg-[#F5F1EA] border-t border-[#D6CFC2] shrink-0 ${
+        isPortraitPhone ? 'gap-1.5 overflow-hidden' : isLandscapePhone ? 'gap-2 overflow-hidden' : 'gap-1.5 sm:gap-2 overflow-x-auto'
+      }`}
     >
-      {/* Weapon type & expanded Eye focus controls */}
-      <div className="flex items-center gap-1 min-[390px]:gap-1.5 sm:gap-2 shrink-0">
-        <div
-          role="group"
-          aria-label="Weapon type"
-          className="inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0"
+      {/* Left: Rifle / Handgun */}
+      <div
+        role="group"
+        aria-label="Weapon type"
+        className="inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0"
+      >
+        <button
+          type="button"
+          onClick={() => onSelectWeaponType('rifle')}
+          aria-pressed={weaponType === 'rifle'}
+          className={weaponButtonClass(weaponType === 'rifle')}
         >
-          <button
-            type="button"
-            onClick={() => onSelectWeaponType('rifle')}
-            aria-pressed={weaponType === 'rifle'}
-            className={`focus-ring inline-flex items-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
-              weaponType === 'rifle'
-                ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
-                : 'text-[#57524A] hover:text-[#2C2925]'
-            }`}
-          >
-            Rifle
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectWeaponType('handgun')}
-            aria-pressed={weaponType === 'handgun'}
-            className={`focus-ring inline-flex items-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
-              weaponType === 'handgun'
-                ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
-                : 'text-[#57524A] hover:text-[#2C2925]'
-            }`}
-          >
-            Handgun
-          </button>
-        </div>
+          Rifle
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelectWeaponType('handgun')}
+          aria-pressed={weaponType === 'handgun'}
+          className={weaponButtonClass(weaponType === 'handgun')}
+        >
+          Handgun
+        </button>
+      </div>
 
+      {/* Middle: Looping focus slider on portrait phones, compact row on landscape phones, unchanged on desktop */}
+      {isPortraitPhone ? (
+        <div className="relative flex-1 min-w-0 max-w-[148px] mt-[3px]">
+          <span
+            id={focusLabelId}
+            className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 z-30 px-2 py-[2px] rounded-full bg-[#F5F1EA] border border-[#CEC6B7] text-[11px] font-medium leading-none tracking-[0.01em] text-[#57524A] whitespace-nowrap"
+          >
+            Eye focus
+          </span>
+          <div
+            ref={sliderTrackRef}
+            role="group"
+            aria-labelledby={focusLabelId}
+            onPointerDown={handleSliderPointerDown}
+            onPointerMove={handleSliderPointerMove}
+            onPointerUp={finishSliderPointer}
+            onPointerCancel={finishSliderPointer}
+            onKeyDown={handleFocusKeyDown}
+            className="focus-slider-track relative w-full h-[62px] rounded-md bg-[#E4DDD0] border border-[#CEC6B7] overflow-hidden select-none"
+          >
+            {/* Cylindrical drum shading: darkest at far edges, completely clear before centered item */}
+            <div
+              aria-hidden="true"
+              className="focus-slider-drum-overlay pointer-events-none absolute inset-0 z-10"
+            />
+            {FOCUS_OPTIONS.map(({ mode, shortLabel, label, sublabel }) => {
+              const isActive = focusMode === mode;
+              const rel = currentRels[mode];
+              const activeShiftPx = slideAnim ? slideAnim.shiftPx : dragOffsetPx;
+              const translateX = rel * stepPx + activeShiftPx;
+              const distanceNorm = Math.min(1, Math.abs(translateX) / stepPx);
+              const scale = 1 - distanceNorm * 0.12;
+              const opacity = 1 - distanceNorm * 0.28;
+              const spokenSublabel = sublabel.slice(1, -1);
+              const isRunning = slideAnim?.phase === 'run' && !prefersReducedMotion;
+
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => handleFocusClick(mode)}
+                  aria-pressed={isActive}
+                  aria-label={`${label}, ${spokenSublabel}`}
+                  style={{
+                    transform: `translate(-50%, -50%) translateX(${translateX}px) scale(${scale})`,
+                    opacity,
+                    transition: isRunning
+                      ? 'transform 350ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms cubic-bezier(0.22, 1, 0.36, 1)'
+                      : 'none',
+                    zIndex: isActive ? 20 : 5,
+                  }}
+                  className={`focus-slider-item focus-ring absolute left-1/2 top-[calc(50%+5px)] inline-flex flex-col items-center justify-center min-h-[44px] min-w-[44px] py-1 rounded whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'px-1.5 bg-[#FAF8F3] border border-[#D0C8BA] text-[#2C2925] shadow-[0_1px_3px_rgba(44,41,37,0.14),0_1px_1px_rgba(44,41,37,0.08)]'
+                      : 'px-0.5 border border-transparent text-[#57524A] hover:text-[#2C2925]'
+                  }`}
+                >
+                  <span
+                    className={
+                      isActive
+                        ? 'text-[13px] font-medium leading-[1.15]'
+                        : 'text-[12px] font-medium leading-[1.15]'
+                    }
+                  >
+                    {shortLabel}
+                  </span>
+                  {isActive && (
+                    <span className="text-[11px] font-normal leading-[1.1] text-[#57524A]">
+                      {sublabel}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            {/* Visual-only wrapping ghost so circular wrap leaves one edge and enters the other in the same direction */}
+            {(() => {
+              let ghostMode: FocusMode | null = null;
+              let ghostRel = 0;
+              let shiftPx = 0;
+              let isRunning = false;
+
+              if (slideAnim) {
+                ghostMode = slideAnim.wrapMode;
+                ghostRel = slideAnim.ghostRel;
+                shiftPx = slideAnim.shiftPx;
+                isRunning = slideAnim.phase === 'run' && !prefersReducedMotion;
+              } else if (isDragging && Math.abs(dragOffsetPx) > 0.5) {
+                const dir: 1 | -1 = dragOffsetPx < 0 ? 1 : -1;
+                const wrapIdx =
+                  dir === 1
+                    ? (activeIdx - 1 + FOCUS_OPTIONS.length) % FOCUS_OPTIONS.length
+                    : (activeIdx + 1) % FOCUS_OPTIONS.length;
+                ghostMode = FOCUS_OPTIONS[wrapIdx].mode;
+                ghostRel = dir === 1 ? 2 : -2;
+                shiftPx = dragOffsetPx;
+              }
+
+              if (!ghostMode) return null;
+              const opt = FOCUS_OPTIONS.find((o) => o.mode === ghostMode);
+              if (!opt) return null;
+
+              const translateX = ghostRel * stepPx + shiftPx;
+              const distanceNorm = Math.min(1, Math.abs(translateX) / stepPx);
+              const scale = 1 - distanceNorm * 0.12;
+              const opacity = 1 - distanceNorm * 0.28;
+
+              return (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    transform: `translate(-50%, -50%) translateX(${translateX}px) scale(${scale})`,
+                    opacity,
+                    transition: isRunning
+                      ? 'transform 350ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms cubic-bezier(0.22, 1, 0.36, 1)'
+                      : 'none',
+                  }}
+                  className="focus-slider-item pointer-events-none absolute left-1/2 top-[calc(50%+5px)] z-[5] inline-flex flex-col items-center justify-center min-h-[44px] min-w-[44px] px-1 py-1 text-[#57524A] whitespace-nowrap"
+                >
+                  <span className="text-[12px] font-medium leading-[1.15]">
+                    {opt.shortLabel}
+                  </span>
+                </span>
+              );
+            })()}
+          </div>
+        </div>
+      ) : (
         <div
           role="group"
           aria-label="Eye focus"
-          className="inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0"
+          className={`inline-flex items-center p-0.5 rounded-md bg-[#E6E0D5] border border-[#D6CFC2] shrink-0 ${
+            isLandscapePhone ? '' : 'mr-auto'
+          }`}
         >
           {FOCUS_OPTIONS.map(({ mode, label, sublabel }) => {
             const isActive = focusMode === mode;
@@ -75,34 +442,69 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 onClick={() => onSelectFocusMode(mode)}
                 aria-pressed={isActive}
                 aria-label={`${label} ${sublabel}`}
-                className={`focus-ring inline-flex flex-col items-center justify-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 py-0.5 rounded whitespace-nowrap transition-colors ${
-                  isActive
-                    ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
-                    : 'text-[#57524A] hover:text-[#2C2925]'
-                }`}
+                className={
+                  isLandscapePhone
+                    ? `focus-ring inline-flex flex-col items-center justify-center min-h-[44px] px-3 py-0.5 rounded whitespace-nowrap transition-colors ${
+                        isActive
+                          ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
+                          : 'text-[#57524A] hover:text-[#2C2925]'
+                      }`
+                    : `focus-ring inline-flex flex-col items-center justify-center min-h-[34px] px-1.5 min-[390px]:px-2 sm:px-2.5 py-0.5 rounded whitespace-nowrap transition-colors ${
+                        isActive
+                          ? 'bg-[#FAF8F3] text-[#2C2925] shadow-xs'
+                          : 'text-[#57524A] hover:text-[#2C2925]'
+                      }`
+                }
               >
-                <span className="text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium leading-[1.15]">
+                <span
+                  className={
+                    isLandscapePhone
+                      ? 'text-[13px] font-medium leading-[1.15]'
+                      : 'text-[10px] min-[390px]:text-[11px] sm:text-[12px] font-medium leading-[1.15]'
+                  }
+                >
                   {label}
                 </span>
-                <span className="text-[8px] min-[390px]:text-[8.5px] sm:text-[9px] font-light leading-[1.1] text-[#7A746A]">
+                <span
+                  className={
+                    isLandscapePhone
+                      ? 'text-[11px] font-normal leading-[1.1] text-[#57524A]'
+                      : 'text-[8px] min-[390px]:text-[8.5px] sm:text-[9px] font-light leading-[1.1] text-[#7A746A]'
+                  }
+                >
                   {sublabel}
                 </span>
               </button>
             );
           })}
         </div>
-      </div>
+      )}
 
       {/* Right action: Center reset */}
       <button
         type="button"
         onClick={onReset}
-        className="focus-ring inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[38px] px-2 md:px-3 rounded-md text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]"
+        className={
+          isPortraitPhone
+            ? 'focus-ring inline-flex items-center justify-center gap-1 min-h-[44px] px-2 rounded-md text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+            : isLandscapePhone
+              ? 'focus-ring inline-flex items-center justify-center w-[44px] h-[44px] rounded-md shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+              : 'focus-ring inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[38px] px-2 md:px-3 rounded-md text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 border bg-[#FAF8F3] border-[#D6CFC2] text-[#2C2925] hover:bg-[#EDE8DE] active:bg-[#E2DBD0]'
+        }
         title="Reset to center"
         aria-label="Reset to center"
       >
-        <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span className="hidden md:inline">Center</span>
+        <RotateCcw
+          className={
+            isLandscapePhone ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'
+          }
+          aria-hidden="true"
+        />
+        {isPortraitPhone ? (
+          <span>Center</span>
+        ) : (
+          !isLandscapePhone && <span className="hidden md:inline">Center</span>
+        )}
       </button>
     </nav>
   );

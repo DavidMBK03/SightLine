@@ -24,6 +24,11 @@
 }
 
 @layer base {
+  html {
+    color-scheme: light;
+    background-color: var(--surface-panel);
+  }
+
   html,
   body,
   #root {
@@ -32,12 +37,16 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: var(--surface-canvas);
     color: var(--ink-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overscroll-behavior: none;
+  }
+
+  body,
+  #root {
+    background-color: var(--surface-panel);
   }
 
   button {
@@ -50,20 +59,60 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Safe-area padding utilities for iPhone notches & home indicators */
+/* Safe-area padding utilities: applied only to text/controls so backgrounds bleed to screen edges */
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.footer-pad {
-  padding-top: 10px;
-  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-}
 .px-safe {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Panel header heights & safe-area padding (desktop >= 500px tall unchanged) */
+.panel-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.panel-header-inner {
+  height: 44px;
+  padding-left: calc(12px + env(safe-area-inset-left, 0px));
+  padding-right: 12px;
+}
+.panel-header-shooter .panel-header-inner {
+  padding-left: 12px;
+  padding-right: calc(12px + env(safe-area-inset-right, 0px));
+}
+@media (min-width: 640px) {
+  .panel-header-inner {
+    height: 48px;
+    padding-left: calc(16px + env(safe-area-inset-left, 0px));
+    padding-right: 16px;
+  }
+  .panel-header-shooter .panel-header-inner {
+    padding-left: 16px;
+    padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  }
+}
+@media (min-width: 1024px) {
+  .panel-header-inner {
+    height: 52px;
+  }
+}
+
+/* Footer padding: edge-to-edge background, controls clear safe areas & home indicator */
+.footer-bar {
+  padding-top: 10px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 640px) {
+  .footer-bar {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
 }
 
 /* Top-right corner brand placement across both landscape and portrait layouts */
@@ -89,12 +138,55 @@
     grid-template-rows: 1fr 1fr;
   }
 
+  .panel-header-side .panel-header-inner,
+  .panel-header-shooter .panel-header-inner {
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+  .panel-header-shooter {
+    padding-top: 0;
+  }
+
   .brand-portrait-only {
     display: inline-flex;
   }
   .brand-landscape-only {
     display: none;
   }
+}
+
+/* Compact phone landscape layout (< 500px tall) */
+@media (orientation: landscape) and (max-height: 499px) {
+  .panel-header-inner {
+    height: 36px;
+  }
+  .footer-bar {
+    padding-top: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Portrait phone looping drum focus slider styles */
+.focus-slider-track {
+  touch-action: pan-y;
+}
+.focus-slider-drum-overlay {
+  background: linear-gradient(
+    to right,
+    rgba(44, 41, 37, 0.28) 0%,
+    rgba(44, 41, 37, 0.16) 7%,
+    rgba(44, 41, 37, 0.06) 15%,
+    rgba(44, 41, 37, 0) 22%,
+    rgba(44, 41, 37, 0) 78%,
+    rgba(44, 41, 37, 0.06) 85%,
+    rgba(44, 41, 37, 0.16) 93%,
+    rgba(44, 41, 37, 0.28) 100%
+  );
+}
+.focus-slider-item {
+  will-change: transform, opacity;
 }
 
 /* Prevent unintended scroll/zoom/callout during touch dragging on SVG stages */
@@ -113,8 +205,9 @@
 
 /* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
-  .motion-smooth {
-    transition-duration: 0.01ms !important;
+  .motion-smooth,
+  .focus-slider-item {
+    transition: none !important;
     animation-duration: 0.01ms !important;
   }
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ComputedSightGeometry,
   DEG_TO_RAD,
@@ -55,12 +55,32 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [svgScale, setSvgScale] = useState(1);
   const dragStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number }>({
     x: 0,
     y: 0,
     yaw: 0,
     pitch: 0,
   });
+
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const updateScale = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setSvgScale(Math.min(rect.width / SIDE_VIEW.width, rect.height / SIDE_VIEW.height));
+      }
+    };
+    updateScale();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateScale);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, []);
 
   const isHandgun = state.weaponType === 'handgun';
   const spec = geom.spec;
@@ -196,11 +216,13 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
       className="relative flex flex-col min-h-0 min-w-0 bg-[#CFDDE2] overflow-hidden"
     >
       {/* Minimal panel header: matched responsive height so side-by-side borders & titles align identically */}
-      <div className="relative z-10 flex items-center justify-between gap-2 h-[44px] sm:h-[48px] lg:h-[52px] px-3 sm:px-4 border-b border-[#D6CFC2] bg-[#F5F1EA]/95 shrink-0">
-        <h2 className="text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] font-semibold tracking-tight text-[#2C2925] whitespace-nowrap">
-          Side Angle
-        </h2>
-        <SightlineBrand className="brand-portrait-only shrink-0" onClick={onBrandClick} />
+      <div className="panel-header panel-header-side relative z-10 border-b border-[#D6CFC2] bg-[#F5F1EA] shrink-0">
+        <div className="panel-header-inner flex items-center justify-between gap-2">
+          <h2 className="text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] font-semibold tracking-tight text-[#2C2925] whitespace-nowrap">
+            Side Angle
+          </h2>
+          <SightlineBrand className="brand-portrait-only shrink-0" onClick={onBrandClick} />
+        </div>
       </div>
 
       {/* Full-bleed edge-to-edge outdoor range SVG */}
@@ -679,13 +701,45 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
           {/* Always-Visible Clean Component Labels (Rear sight & Front sight only) */}
           <g className="pointer-events-none select-none">
             {(() => {
-              const labelY = Math.min(108, rearWorld.y - 26, frontWorld.y - 26);
-              const rearLabelX = isHandgun ? rearWorld.x - 10 : rearWorld.x;
-              const frontLabelX = isHandgun ? frontWorld.x + 10 : frontWorld.x;
-              const rearAnchor = isHandgun ? 'end' : 'middle';
-              const frontAnchor = isHandgun ? 'start' : 'middle';
-              const rearLineStartX = isHandgun ? rearWorld.x - 12 : rearWorld.x;
-              const frontLineStartX = isHandgun ? frontWorld.x + 12 : frontWorld.x;
+              const sideLabelFontSize = Math.max(11, Math.min(30, 11 / Math.max(0.25, svgScale)));
+              const isScaledUp = sideLabelFontSize > 12.5;
+              const maxLabelY = isScaledUp ? 98 : 108;
+              const minLabelY = sideLabelFontSize + 6;
+              const labelY = Math.max(
+                minLabelY,
+                Math.min(maxLabelY, rearWorld.y - 26, frontWorld.y - 26)
+              );
+
+              const halfRearW = sideLabelFontSize * 2.6;
+              const halfFrontW = sideLabelFontSize * 2.7;
+              const sightSpan = frontWorld.x - rearWorld.x;
+              const needsSplitAnchor = isHandgun || sightSpan < halfRearW + halfFrontW + 18;
+              const midX = (rearWorld.x + frontWorld.x) / 2;
+
+              const rearLabelX = needsSplitAnchor
+                ? isScaledUp
+                  ? midX - 10
+                  : rearWorld.x - 10
+                : rearWorld.x;
+              const frontLabelX = needsSplitAnchor
+                ? isScaledUp
+                  ? midX + 10
+                  : frontWorld.x + 10
+                : frontWorld.x;
+              const rearAnchor = needsSplitAnchor ? 'end' : 'middle';
+              const frontAnchor = needsSplitAnchor ? 'start' : 'middle';
+              const rearLineStartX = needsSplitAnchor
+                ? isScaledUp
+                  ? rearLabelX - sideLabelFontSize * 2.2
+                  : rearWorld.x - 12
+                : rearWorld.x;
+              const frontLineStartX = needsSplitAnchor
+                ? isScaledUp
+                  ? frontLabelX + sideLabelFontSize * 2.3
+                  : frontWorld.x + 12
+                : frontWorld.x;
+
+              const lineStartY = labelY + Math.max(5, sideLabelFontSize * 0.38);
 
               return (
                 <>
@@ -693,7 +747,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
                     x={rearLabelX}
                     y={labelY}
                     textAnchor={rearAnchor}
-                    fontSize="11"
+                    fontSize={sideLabelFontSize}
                     fontWeight="500"
                     fill="#2C2925"
                   >
@@ -701,7 +755,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
                   </text>
                   <line
                     x1={rearLineStartX}
-                    y1={labelY + 5}
+                    y1={lineStartY}
                     x2={rearWorld.x}
                     y2={rearWorld.y - 8}
                     stroke="#57524A"
@@ -713,7 +767,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
                     x={frontLabelX}
                     y={labelY}
                     textAnchor={frontAnchor}
-                    fontSize="11"
+                    fontSize={sideLabelFontSize}
                     fontWeight="500"
                     fill="#2C2925"
                   >
@@ -721,7 +775,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
                   </text>
                   <line
                     x1={frontLineStartX}
-                    y1={labelY + 5}
+                    y1={lineStartY}
                     x2={frontWorld.x}
                     y2={frontWorld.y - 8}
                     stroke="#57524A"

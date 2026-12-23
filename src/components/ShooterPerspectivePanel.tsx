@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ComputedSightGeometry,
   MODEL,
@@ -28,12 +28,32 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [svgScale, setSvgScale] = useState(1);
   const dragStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number }>({
     x: 0,
     y: 0,
     yaw: 0,
     pitch: 0,
   });
+
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const updateScale = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setSvgScale(Math.min(rect.width / POV_VIEW.width, rect.height / POV_VIEW.height));
+      }
+    };
+    updateScale();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateScale);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, []);
 
   // Free 2D drag on main canvas
   const handleCanvasDown = useCallback(
@@ -145,11 +165,13 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
       className="relative flex flex-col min-h-0 min-w-0 bg-[#CFDCE1] overflow-hidden"
     >
       {/* Minimal header: matched responsive height so side-by-side borders & titles align identically */}
-      <div className="relative z-10 flex items-center justify-between gap-2 h-[44px] sm:h-[48px] lg:h-[52px] px-3 sm:px-4 border-b border-[#D6CFC2] bg-[#F5F1EA]/95 shrink-0">
-        <h2 className="text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] font-semibold tracking-tight text-[#2C2925] whitespace-nowrap">
-          Shooter’s View
-        </h2>
-        <SightlineBrand className="brand-landscape-only shrink-0" onClick={onBrandClick} />
+      <div className="panel-header panel-header-shooter relative z-10 border-b border-[#D6CFC2] bg-[#F5F1EA] shrink-0">
+        <div className="panel-header-inner flex items-center justify-between gap-2">
+          <h2 className="text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] font-semibold tracking-tight text-[#2C2925] whitespace-nowrap">
+            Shooter’s View
+          </h2>
+          <SightlineBrand className="brand-landscape-only shrink-0" onClick={onBrandClick} />
+        </div>
       </div>
 
       {/* Edge-to-edge outdoor range SVG */}
@@ -326,8 +348,17 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
           {/* Zero-lag letter-hugging luminous glow on blank lower steel face below U-notch */}
           <g className="pointer-events-none select-none" aria-hidden="true">
             {(() => {
+              const statusFontSize = Math.max(14.5, Math.min(40, 13 / Math.max(0.25, svgScale)));
+              const glowScale = statusFontSize / 14.5;
+              const notchBottom = rearPt.y + notchDepth;
+              const desiredStatusY =
+                notchBottom + Math.max(42, (POV_VIEW.height - notchBottom) * 0.34);
+              const minStatusY = notchBottom + statusFontSize * 0.85;
+              const maxStatusY = POV_VIEW.height - statusFontSize * 0.78;
               const statusY =
-                rearPt.y + notchDepth + Math.max(42, (POV_VIEW.height - (rearPt.y + notchDepth)) * 0.34);
+                minStatusY <= maxStatusY
+                  ? Math.max(minStatusY, Math.min(maxStatusY, desiredStatusY))
+                  : Math.min(maxStatusY, Math.max(notchBottom + statusFontSize * 0.5, desiredStatusY));
               const label = geom.isOnBullseye ? 'On-center' : 'Off-center';
               const glowColor = geom.isOnBullseye ? '#4FD46F' : '#E05742';
               const innerGlow = geom.isOnBullseye ? '#7CE896' : '#F2806D';
@@ -338,12 +369,12 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
                     y={statusY}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fontSize="14.5"
+                    fontSize={statusFontSize}
                     fontWeight="600"
                     letterSpacing="0.04em"
                     fill="none"
                     stroke={glowColor}
-                    strokeWidth="6.5"
+                    strokeWidth={6.5 * glowScale}
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     strokeOpacity="0.28"
@@ -356,12 +387,12 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
                     y={statusY}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fontSize="14.5"
+                    fontSize={statusFontSize}
                     fontWeight="600"
                     letterSpacing="0.04em"
                     fill="none"
                     stroke={innerGlow}
-                    strokeWidth="3.2"
+                    strokeWidth={3.2 * glowScale}
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     strokeOpacity="0.58"
@@ -374,7 +405,7 @@ export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = (
                     y={statusY}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fontSize="14.5"
+                    fontSize={statusFontSize}
                     fontWeight="600"
                     letterSpacing="0.04em"
                     fill="#FFFFFF"

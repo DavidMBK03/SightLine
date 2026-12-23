@@ -57,7 +57,7 @@ export default function App() {
   }, [nudgeAngles, showWelcome]);
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full bg-[#EBE6DD] text-[#2C2925] overflow-hidden pt-safe px-safe">
+    <div className="flex flex-col h-[100dvh] w-full bg-[#F5F1EA] text-[#2C2925] overflow-hidden">
       {/* Dual-panel view: stacked 50/50 in portrait, side-by-side in landscape */}
       <main className="visualizer-grid flex-1 min-h-0 w-full">
         <SideProfilePanel
