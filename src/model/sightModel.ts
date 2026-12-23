@@ -7,7 +7,6 @@
  *   +Z = downrange toward target
  */
 
-export type SightType = 'notch' | 'ring';
 export type WeaponType = 'rifle' | 'handgun';
 export type FocusMode = 'target' | 'front' | 'rear';
 
@@ -46,9 +45,7 @@ export interface WeaponSpec {
   sideRearOffsetPx: number;
   sideFrontOffsetPx: number;
   sideTargetX: number;
-  // Angular aperture/notch dimensions for Shooter's POV (relative to fixed eye)
-  peepInnerRadius: number;
-  peepOuterRadius: number;
+  // Angular notch dimensions for Shooter's POV (relative to fixed eye)
   notchHalfWidth: number;
   notchDepth: number;
   notchWingHalfWidth: number;
@@ -69,8 +66,6 @@ export const WEAPON_SPECS: Record<WeaponType, WeaponSpec> = {
     sideFrontOffsetPx: 142,
     sideMuzzleOffsetPx: 158,
     sideTargetX: 586,
-    peepInnerRadius: 0.024,
-    peepOuterRadius: 0.035,
     notchHalfWidth: 0.0102,
     notchDepth: 0.024,
     notchWingHalfWidth: 0.036,
@@ -89,8 +84,6 @@ export const WEAPON_SPECS: Record<WeaponType, WeaponSpec> = {
     sideFrontOffsetPx: 46,
     sideMuzzleOffsetPx: 50,
     sideTargetX: 586,
-    peepInnerRadius: 0.03,
-    peepOuterRadius: 0.044,
     notchHalfWidth: 0.0145,
     notchDepth: 0.028,
     notchWingHalfWidth: 0.045,
@@ -379,14 +372,3 @@ export function projectAngularToPOV(ang: Vec2): { x: number; y: number } {
     y: POV_VIEW.centerY - ang.y * POV_VIEW.angularScale,
   };
 }
-
-export const SIGHT_TYPE_INFO: Record<SightType, { name: string; cue: string }> = {
-  notch: {
-    name: 'Open Notch Sight',
-    cue: 'Line the top edge of the front post evenly with the two rear notch shoulders, with equal space on both sides.',
-  },
-  ring: {
-    name: 'Ring (Peep) Sight',
-    cue: 'Center the front post tip inside the circular rear ring while keeping your eye still behind the sight.',
-  },
-};

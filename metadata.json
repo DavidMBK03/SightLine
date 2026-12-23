@@ -2,5 +2,5 @@
   "name": "Sightline Geometry",
   "description": "Interactive educational iron sight alignment visualizer with synchronized side-profile and shooter-perspective SVG diagrams.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

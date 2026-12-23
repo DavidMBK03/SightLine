@@ -91,10 +91,16 @@ export function useSightController() {
         prev.yawRad + deltaYawDeg * DEG_TO_RAD,
         prev.pitchRad + deltaPitchDeg * DEG_TO_RAD
       );
+      const halfYawStepRad = Math.abs(deltaYawDeg) * 0.5 * DEG_TO_RAD;
+      const halfPitchStepRad = Math.abs(deltaPitchDeg) * 0.5 * DEG_TO_RAD;
+      const yawRad =
+        deltaYawDeg !== 0 && Math.abs(clamped.yawRad) <= halfYawStepRad ? 0 : clamped.yawRad;
+      const pitchRad =
+        deltaPitchDeg !== 0 && Math.abs(clamped.pitchRad) <= halfPitchStepRad ? 0 : clamped.pitchRad;
       return {
         ...prev,
-        yawRad: clamped.yawRad,
-        pitchRad: clamped.pitchRad,
+        yawRad,
+        pitchRad,
       };
     });
   }, []);
