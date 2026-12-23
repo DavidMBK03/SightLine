@@ -2,12 +2,12 @@
   "id": "./",
   "name": "SightLine",
   "short_name": "SightLine",
-  "description": "Interactive educational iron sight alignment visualizer with synchronized side-profile and shooter perspectives.",
+  "description": "An interactive visual iron sight alignment simulator with synchronized side-profile and first-person perspectives.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#D4C3A6",
-  "background_color": "#D4C3A6",
+  "theme_color": "#F5F1EA",
+  "background_color": "#EBE6DD",
   "icons": [
     {
       "src": "./pwa-192x192.png",

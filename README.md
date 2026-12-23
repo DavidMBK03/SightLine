@@ -1,5 +1,9 @@
 <div align="center">
 
+<p align="center">
+  <img src="public/icon.svg" width="84" height="84" alt="SightLine app logo">
+</p>
+
 # SightLine
 
 ### See the alignment. Understand the perspective.
@@ -56,8 +60,35 @@ Both perspectives are rendered from a shared geometric model, maintaining visual
 - **Synchronized Geometry:** Both perspectives share one underlying visual model.
 - **Multiple Sight Configurations:** Visual representations of different iron sight arrangements.
 - **Target in Focus:** An educational visual focus presentation.
+- **Offline Ready (PWA):** Installable on phones, tablets, and desktops and works fully offline after the first online visit.
 - **Responsive Design:** Layouts optimized for phone and tablet orientations.
 - **Vector Graphics:** SVG-based illustrations for crisp rendering across screen sizes.
+
+## Use Offline & Add to Home Screen
+
+SightLine is a Progressive Web App (PWA) with zero external dependencies, no account required, and no cookies or tracking. After opening it once while connected to the internet, all core files are saved locally on your device so it launches and runs completely offline—at the range, in a classroom, or in airplane mode.
+
+When your device reconnects online, SightLine automatically checks for and downloads newer versions.
+
+### iPhone & iPad (Safari)
+
+1. Open [SightLine](https://davidmbk03.github.io/SightLine/) in **Safari**.
+2. Tap the **Share** button.
+3. Scroll down and tap **Add to Home Screen**.
+4. Tap **Add**. Launch SightLine from your home screen anytime—even with no internet connection.
+
+### Android (Chrome)
+
+1. Open [SightLine](https://davidmbk03.github.io/SightLine/) in **Chrome**.
+2. Tap the **⋮** menu button in the top-right corner.
+3. Tap **Add to Home screen** or **Install app**.
+4. Confirm to add SightLine to your home screen for full-screen offline use.
+
+### Desktop (Chrome / Edge)
+
+1. Open [SightLine](https://davidmbk03.github.io/SightLine/) in **Chrome** or **Edge**.
+2. Click the **Install** icon on the right side of the address bar.
+3. Confirm to install SightLine as a standalone desktop app.
 
 ## Technology Stack
 
@@ -66,6 +97,7 @@ Both perspectives are rendered from a shared geometric model, maintaining visual
 - Vite
 - Tailwind CSS
 - SVG
+- Progressive Web App (Web App Manifest + Service Worker)
 
 ## Live Demo
 
@@ -80,7 +112,7 @@ npm install
 npm run dev
 ```
 
-To create a production build:
+To create a production build (including `dist/sw.js`):
 
 ```bash
 npm run build
