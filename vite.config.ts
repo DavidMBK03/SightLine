@@ -98,24 +98,49 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigation requests: network-first for fresh updates, cached index.html fallback offline
+  // Navigation requests: network-first with 3s timeout fallback to cached index.html offline
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(toScopedUrl('./index.html'), copy);
-            });
-          }
-          return response;
-        })
-        .catch(() =>
+      new Promise((resolve) => {
+        let settled = false;
+        const fallback = () =>
           caches.match(toScopedUrl('./index.html')).then((cached) =>
             cached || caches.match(toScopedUrl('./'))
-          )
-        )
+          );
+
+        const timer = setTimeout(() => {
+          fallback().then((cached) => {
+            if (!settled && cached) {
+              settled = true;
+              resolve(cached);
+            }
+          });
+        }, 3000);
+
+        fetch(request)
+          .then((response) => {
+            clearTimeout(timer);
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put(toScopedUrl('./index.html'), copy);
+              });
+            }
+            if (!settled) {
+              settled = true;
+              resolve(response);
+            }
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            if (!settled) {
+              fallback().then((cached) => {
+                settled = true;
+                resolve(cached || Response.error());
+              });
+            }
+          });
+      })
     );
     return;
   }
