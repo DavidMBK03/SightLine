@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Natural outdoor field-manual palette (warm, calm, low-glare) */
+  --ink-primary: #2c2925;
+  --ink-secondary: #57524a;
+  --ink-muted: #787166;
+  --surface-canvas: #ebe6dd;
+  --surface-panel: #f5f1ea;
+  --surface-card: #f8f5ef;
+  --border-hairline: #d6cfc2;
+  --border-strong: #bfb6a6;
+
+  /* Restrained semantic accents */
+  --accent-laser: #b44a38;       /* Muted terracotta/copper sightline — no neon */
+  --accent-eye: #3f6680;         /* Calm slate-blue eye reference */
+  --accent-aligned: #4d6b53;     /* Natural sage green */
+  --accent-wood: #6e5239;        /* Walnut stock tone */
+  --accent-steel: #34393e;       /* Matte gunmetal */
+  --accent-active: #3a463d;      /* Deep woodland charcoal-sage */
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+
+  button {
+    font-family: inherit;
+  }
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe-area padding utilities for iPhone notches & home indicators */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.footer-pad {
+  padding-top: 10px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Top-right corner brand placement across both landscape and portrait layouts */
+.brand-portrait-only {
+  display: none;
+}
+.brand-landscape-only {
+  display: inline-flex;
+}
+
+/* Dual-panel grid: side-by-side in landscape, stacked 50/50 in portrait */
+.visualizer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+  gap: 1px;
+  background-color: var(--border-hairline);
+}
+
+@media (orientation: portrait) {
+  .visualizer-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .brand-portrait-only {
+    display: inline-flex;
+  }
+  .brand-landscape-only {
+    display: none;
+  }
+}
+
+/* Prevent unintended scroll/zoom/callout during touch dragging on SVG stages */
+.svg-interactive-stage {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Accessible focus rings */
+.focus-ring:focus-visible {
+  outline: 2px solid var(--accent-eye);
+  outline-offset: 2px;
+}
+
+/* Lightweight GPU-friendly letter-hugging glows for rear sight indicator */
+.status-text-on {
+  text-shadow:
+    0 0 3px rgba(132, 224, 154, 0.95),
+    0 0 7px rgba(85, 201, 112, 0.68);
+}
+.status-text-off {
+  text-shadow:
+    0 0 3px rgba(242, 134, 116, 0.95),
+    0 0 7px rgba(217, 90, 69, 0.68);
+}
+
+/* Respect reduced motion globally */
+@media (prefers-reduced-motion: reduce) {
+  .motion-smooth {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,404 @@
+import React, { useCallback, useRef, useState } from 'react';
+import {
+  ComputedSightGeometry,
+  MODEL,
+  POV_VIEW,
+  SightState,
+  projectAngularToPOV,
+} from '../model/sightModel';
+
+import { SightlineBrand } from './SightlineBrand';
+
+interface ShooterPerspectivePanelProps {
+  state: SightState;
+  geom: ComputedSightGeometry;
+  onSetAngles: (yawRad: number, pitchRad: number) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onBrandClick: () => void;
+}
+
+export const ShooterPerspectivePanel: React.FC<ShooterPerspectivePanelProps> = ({
+  state,
+  geom,
+  onSetAngles,
+  onDragStart,
+  onDragEnd,
+  onBrandClick,
+}) => {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartRef = useRef<{ x: number; y: number; yaw: number; pitch: number }>({
+    x: 0,
+    y: 0,
+    yaw: 0,
+    pitch: 0,
+  });
+
+  // Free 2D drag on main canvas
+  const handleCanvasDown = useCallback(
+    (event: React.PointerEvent<SVGSVGElement>) => {
+      event.preventDefault();
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Safe fallback
+      }
+      dragStartRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        yaw: state.yawRad,
+        pitch: state.pitchRad,
+      };
+      onDragStart();
+      setIsDragging(true);
+    },
+    [onDragStart, state.pitchRad, state.yawRad]
+  );
+
+  const handleCanvasMove = useCallback(
+    (event: React.PointerEvent<SVGSVGElement>) => {
+      if (!isDragging) return;
+      const svg = svgRef.current;
+      const rect = svg?.getBoundingClientRect();
+      // True 1:1 tracking: convert screen pixel drag directly into SVG viewBox units
+      const pxPerSvgUnit = rect
+        ? Math.max(0.25, Math.min(rect.width / POV_VIEW.width, rect.height / POV_VIEW.height))
+        : 0.8;
+      const dxSvg = (event.clientX - dragStartRef.current.x) / pxPerSvgUnit;
+      const dySvg = (event.clientY - dragStartRef.current.y) / pxPerSvgUnit;
+      const radPerSvgUnit = 1 / POV_VIEW.angularScale;
+      onSetAngles(
+        dragStartRef.current.yaw + dxSvg * radPerSvgUnit,
+        dragStartRef.current.pitch - dySvg * radPerSvgUnit
+      );
+    },
+    [isDragging, onSetAngles]
+  );
+
+  const handleCanvasEnd = useCallback((event: React.PointerEvent<SVGSVGElement>) => {
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Safe cleanup
+    }
+    onDragEnd();
+    setIsDragging(false);
+  }, [onDragEnd]);
+
+  const spec = geom.spec;
+  const cx = POV_VIEW.centerX;
+  const cy = POV_VIEW.centerY;
+  const s = POV_VIEW.angularScale;
+  const targetScreenRadius = (MODEL.targetRadius / MODEL.targetZ) * s;
+
+  const rearPt = projectAngularToPOV(geom.rearAngular);
+  const frontPt = projectAngularToPOV(geom.frontAngular);
+  const hitPt = projectAngularToPOV(geom.hitAngular);
+
+  const notchHalfW = (spec.notchHalfWidth / spec.rearSight.z) * s;
+  const notchDepth = (spec.notchDepth / spec.rearSight.z) * s;
+  const notchWingHalfW = (spec.notchWingHalfWidth / spec.rearSight.z) * s;
+  const bladeBottomY = POV_VIEW.height + 500;
+
+  const notchBladePath = `
+    M ${rearPt.x - notchWingHalfW} ${bladeBottomY}
+    L ${rearPt.x - notchWingHalfW} ${rearPt.y + 6}
+    L ${rearPt.x - notchWingHalfW + 10} ${rearPt.y}
+    L ${rearPt.x - notchHalfW} ${rearPt.y}
+    L ${rearPt.x - notchHalfW} ${rearPt.y + notchDepth}
+    L ${rearPt.x + notchHalfW} ${rearPt.y + notchDepth}
+    L ${rearPt.x + notchHalfW} ${rearPt.y}
+    L ${rearPt.x + notchWingHalfW - 10} ${rearPt.y}
+    L ${rearPt.x + notchWingHalfW} ${rearPt.y + 6}
+    L ${rearPt.x + notchWingHalfW} ${bladeBottomY}
+    Z
+  `;
+
+  const frontHalfW = (spec.frontPostHalfWidth / spec.frontSight.z) * s;
+  const frontBaseY = POV_VIEW.height + 500;
+  const frontShoulderY = frontPt.y + (state.weaponType === 'handgun' ? 46 : 74);
+
+  const frontPostPath = `
+    M ${frontPt.x - frontHalfW} ${frontPt.y}
+    L ${frontPt.x + frontHalfW} ${frontPt.y}
+    L ${frontPt.x + frontHalfW} ${frontShoulderY}
+    L ${frontPt.x + frontHalfW * 2.4} ${frontShoulderY + 14}
+    L ${frontPt.x + frontHalfW * 2.4} ${frontBaseY}
+    L ${frontPt.x - frontHalfW * 2.4} ${frontBaseY}
+    L ${frontPt.x - frontHalfW * 2.4} ${frontShoulderY + 14}
+    L ${frontPt.x - frontHalfW} ${frontShoulderY}
+    Z
+  `;
+
+  // 3 Eye Focus Modes: Front focus, Target focus, All in focus
+  const targetFilter = state.focusMode === 'front' ? 'url(#blur-target-soft)' : undefined;
+  const frontFilter = state.focusMode === 'target' ? 'url(#blur-front-soft)' : undefined;
+  const rearFilter =
+    state.focusMode === 'front'
+      ? 'url(#blur-rear-mild)'
+      : state.focusMode === 'target'
+      ? 'url(#blur-rear-deep)'
+      : undefined;
+
+  return (
+    <section
+      aria-label="Shooter’s View"
+      className="relative flex flex-col min-h-0 min-w-0 bg-[#CFDCE1] overflow-hidden"
+    >
+      {/* Minimal header: matched responsive height so side-by-side borders & titles align identically */}
+      <div className="relative z-10 flex items-center justify-between gap-2 h-[44px] sm:h-[48px] lg:h-[52px] px-3 sm:px-4 border-b border-[#D6CFC2] bg-[#F5F1EA]/95 shrink-0">
+        <h2 className="text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] font-semibold tracking-tight text-[#2C2925] whitespace-nowrap">
+          Shooter’s View
+        </h2>
+        <SightlineBrand className="brand-landscape-only shrink-0" onClick={onBrandClick} />
+      </div>
+
+      {/* Edge-to-edge outdoor range SVG */}
+      <div className="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${POV_VIEW.width} ${POV_VIEW.height}`}
+          preserveAspectRatio="xMidYMid meet"
+          className={`w-full h-full max-h-full overflow-visible svg-interactive-stage ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+          role="img"
+          aria-label="First-person iron sight view. Drag to adjust weapon aim."
+          onPointerDown={handleCanvasDown}
+          onPointerMove={handleCanvasMove}
+          onPointerUp={handleCanvasEnd}
+          onPointerCancel={handleCanvasEnd}
+        >
+          <defs>
+            <linearGradient id="pov-sky-bleed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#C9D8DE" />
+              <stop offset="56%" stopColor="#E4EAE6" />
+              <stop offset="100%" stopColor="#DFDCD1" />
+            </linearGradient>
+            <linearGradient id="pov-berm-bleed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#C4B8A3" />
+              <stop offset="100%" stopColor="#ACA08A" />
+            </linearGradient>
+            <linearGradient id="steel-body" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#454C54" />
+              <stop offset="50%" stopColor="#2E3338" />
+              <stop offset="100%" stopColor="#22262A" />
+            </linearGradient>
+            <linearGradient id="steel-front" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#1E2226" />
+              <stop offset="45%" stopColor="#353B42" />
+              <stop offset="100%" stopColor="#1C2024" />
+            </linearGradient>
+            <radialGradient id="paper-vignette" cx="50%" cy="50%" r="55%">
+              <stop offset="0%" stopColor="#F8F4E9" />
+              <stop offset="100%" stopColor="#E7E0D0" />
+            </radialGradient>
+
+            <filter id="blur-target-soft" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="1.8" />
+            </filter>
+            <filter id="blur-front-soft" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="1.6" />
+            </filter>
+            <filter id="blur-rear-mild" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="0.9" />
+            </filter>
+            <filter id="blur-rear-deep" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="2.4" />
+            </filter>
+          </defs>
+
+          {/* Infinite sky */}
+          <rect x="-1200" y="-900" width="2880" height="1150" fill="url(#pov-sky-bleed)" />
+
+          {/* Rolling sage hills */}
+          <path
+            d="M -1200 186 Q -780 154 -360 174 T 140 162 T 580 172 T 1040 156 T 1480 172 L 1680 164 L 1680 260 L -1200 260 Z"
+            fill="#A1AD99"
+          />
+          <path
+            d="M -1200 212 Q -720 192 -280 206 T 200 198 T 640 208 T 1100 192 T 1560 206 L 1680 200 L 1680 270 L -1200 270 Z"
+            fill="#8E9C85"
+          />
+
+          {/* Infinite earth berm & dirt ground */}
+          <rect x="-1200" y="232" width="2880" height="1200" fill="url(#pov-berm-bleed)" />
+          <line x1="-1200" y1="232" x2="1680" y2="232" stroke="#9F937F" strokeWidth="1" opacity="0.5" />
+
+          {/* Natural range details */}
+          <g aria-hidden="true" opacity="0.88">
+            <g transform="translate(-44, 240)">
+              <ellipse cx="0" cy="0" rx="34" ry="15" fill="#7D8B73" />
+              <ellipse cx="-16" cy="-5" rx="19" ry="12" fill="#8C9A82" />
+              <ellipse cx="16" cy="-3" rx="18" ry="11" fill="#6F7D66" />
+            </g>
+            <g transform="translate(526, 242)">
+              <ellipse cx="0" cy="0" rx="36" ry="14" fill="#7D8B73" />
+              <ellipse cx="-16" cy="-4" rx="18" ry="11" fill="#8C9A82" />
+              <ellipse cx="18" cy="-4" rx="20" ry="12" fill="#6F7D66" />
+            </g>
+            <g transform="translate(56, 250)">
+              <rect x="-2.5" y="-18" width="5" height="22" fill="#78644D" opacity="0.7" />
+            </g>
+            <g stroke="#7A8268" strokeWidth="1.2" strokeLinecap="round" fill="none" opacity="0.55">
+              <path d="M 18 320 L 14 310 M 18 320 L 20 308 M 18 320 L 25 313" />
+              <path d="M 426 332 L 422 322 M 426 332 L 430 321" />
+              <path d="M -90 368 L -95 356 M -90 368 L -85 358" />
+              <path d="M 590 356 L 585 346 M 590 356 L 594 345" />
+            </g>
+          </g>
+
+          {/* Downrange Target */}
+          <g filter={targetFilter} aria-hidden="true">
+            <rect x={cx - targetScreenRadius * 0.88} y={cy + targetScreenRadius * 0.82} width="14" height="170" fill="#6F5B46" />
+            <rect x={cx + targetScreenRadius * 0.88 - 14} y={cy + targetScreenRadius * 0.82} width="14" height="170" fill="#6F5B46" />
+
+            <rect
+              x={cx - targetScreenRadius * 1.06}
+              y={cy - targetScreenRadius * 1.06}
+              width={targetScreenRadius * 2.12}
+              height={targetScreenRadius * 2.12}
+              rx="3"
+              fill="url(#paper-vignette)"
+              stroke="#B2A794"
+              strokeWidth="1.5"
+            />
+            <circle cx={cx} cy={cy} r={targetScreenRadius * 0.94} fill="none" stroke="#9A9182" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r={targetScreenRadius * 0.7} fill="none" stroke="#857C6D" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r={targetScreenRadius * 0.46} fill="#E7E0D2" stroke="#686055" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r={targetScreenRadius * 0.24} fill="#46423C" />
+            <circle cx={cx} cy={cy} r={targetScreenRadius * 0.08} fill="#2C2925" />
+
+            <line x1={cx - targetScreenRadius} y1={cy} x2={cx + targetScreenRadius} y2={cy} stroke="#7A7265" strokeWidth="0.7" strokeDasharray="4 4" opacity="0.32" />
+            <line x1={cx} y1={cy - targetScreenRadius} x2={cx} y2={cy + targetScreenRadius} stroke="#7A7265" strokeWidth="0.7" strokeDasharray="4 4" opacity="0.32" />
+
+            <g>
+              <circle cx={hitPt.x} cy={hitPt.y} r="7.5" fill="rgba(180, 74, 56, 0.2)" />
+              <circle cx={hitPt.x} cy={hitPt.y} r="4.2" fill="#B44A38" stroke="#F5F0E4" strokeWidth="1.4" />
+            </g>
+          </g>
+
+          {/* Subtle fixed eye center hairline ticks */}
+          <g aria-hidden="true" stroke="#3F6680" strokeWidth="1" opacity="0.4">
+            <line x1={cx - 12} y1={cy} x2={cx - 5} y2={cy} />
+            <line x1={cx + 5} y1={cy} x2={cx + 12} y2={cy} />
+            <line x1={cx} y1={cy - 12} x2={cx} y2={cy - 5} />
+            <line x1={cx} y1={cy + 5} x2={cx} y2={cy + 12} />
+          </g>
+
+          {/* Front Sight Post */}
+          <g filter={frontFilter} aria-hidden="true">
+
+            <path
+              d={frontPostPath}
+              fill="url(#steel-front)"
+              stroke="#171A1D"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+            <line
+              x1={frontPt.x - frontHalfW + 1}
+              y1={frontPt.y + 1.2}
+              x2={frontPt.x + frontHalfW - 1}
+              y2={frontPt.y + 1.2}
+              stroke="#7E868E"
+              strokeWidth="1.2"
+              opacity="0.65"
+            />
+            <circle
+              cx={frontPt.x}
+              cy={frontPt.y + 6.5}
+              r="3"
+              fill="#D4B06A"
+              stroke="#1E2125"
+              strokeWidth="0.6"
+            />
+          </g>
+
+          {/* Rear Notch Sight */}
+          <g filter={rearFilter} aria-hidden="true">
+            <path
+              d={notchBladePath}
+              fill="url(#steel-body)"
+              stroke="#181B1E"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <line x1={rearPt.x - notchWingHalfW + 11} y1={rearPt.y + 1.5} x2={rearPt.x - notchHalfW - 1} y2={rearPt.y + 1.5} stroke="#7B838B" strokeWidth="1.2" opacity="0.65" />
+            <line x1={rearPt.x + notchHalfW + 1} y1={rearPt.y + 1.5} x2={rearPt.x + notchWingHalfW - 11} y2={rearPt.y + 1.5} stroke="#7B838B" strokeWidth="1.2" opacity="0.65" />
+            <circle cx={rearPt.x - notchHalfW - 22} cy={rearPt.y + 22} r="3.4" fill="#DCD6C8" opacity="0.85" />
+            <circle cx={rearPt.x + notchHalfW + 22} cy={rearPt.y + 22} r="3.4" fill="#DCD6C8" opacity="0.85" />
+          </g>
+
+          {/* Zero-lag letter-hugging luminous glow on blank lower steel face below U-notch */}
+          <g className="pointer-events-none select-none" aria-live="polite">
+            {(() => {
+              const statusY =
+                rearPt.y + notchDepth + Math.max(42, (POV_VIEW.height - (rearPt.y + notchDepth)) * 0.34);
+              const label = geom.isOnBullseye ? 'On-center' : 'Off-center';
+              const coreFill = geom.isOnBullseye ? '#C4F5CE' : '#FFD0C7';
+              const glowColor = geom.isOnBullseye ? '#5FD07A' : '#DF624D';
+              const innerGlow = geom.isOnBullseye ? '#8CF0A4' : '#F28A78';
+              return (
+                <>
+                  <text
+                    x={rearPt.x}
+                    y={statusY}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize="14.5"
+                    fontWeight="600"
+                    letterSpacing="0.04em"
+                    fill="none"
+                    stroke={glowColor}
+                    strokeWidth="6.5"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeOpacity="0.18"
+                    aria-hidden="true"
+                  >
+                    {label}
+                  </text>
+                  <text
+                    x={rearPt.x}
+                    y={statusY}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize="14.5"
+                    fontWeight="600"
+                    letterSpacing="0.04em"
+                    fill="none"
+                    stroke={innerGlow}
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeOpacity="0.34"
+                    aria-hidden="true"
+                  >
+                    {label}
+                  </text>
+                  <text
+                    x={rearPt.x}
+                    y={statusY}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize="14.5"
+                    fontWeight="600"
+                    letterSpacing="0.04em"
+                    fill={coreFill}
+                    className={geom.isOnBullseye ? 'status-text-on' : 'status-text-off'}
+                  >
+                    {label}
+                  </text>
+                </>
+              );
+            })()}
+          </g>
+        </svg>
+      </div>
+    </section>
+  );
+};
