@@ -218,7 +218,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
       {/* Minimal panel header: matched responsive height so side-by-side borders & titles align identically */}
       <div className="panel-header panel-header-side relative z-10 border-b border-[#D6CFC2] bg-[#F5F1EA] shrink-0">
         <div className="panel-header-inner flex items-center justify-between gap-2">
-          <h2 className="text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] font-semibold tracking-tight text-[#2C2925] whitespace-nowrap">
+          <h2 className="panel-title text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] font-semibold tracking-tight text-[#2C2925] whitespace-nowrap">
             Side Angle
           </h2>
           <SightlineBrand className="brand-portrait-only shrink-0" onClick={onBrandClick} />

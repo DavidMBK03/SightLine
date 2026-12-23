@@ -25,7 +25,7 @@ export const SightlineBrand: React.FC<SightlineBrandProps> = ({
         className={
           isLarge
             ? 'w-9 h-[30px] sm:w-10 sm:h-[33px] shrink-0'
-            : 'w-[22px] h-[18px] sm:w-[26px] sm:h-[22px] lg:w-[32px] lg:h-[26px] shrink-0'
+            : 'sightline-brand-icon w-[22px] h-[18px] sm:w-[26px] sm:h-[22px] lg:w-[32px] lg:h-[26px] shrink-0'
         }
         fill="currentColor"
         aria-hidden="true"
@@ -37,7 +37,7 @@ export const SightlineBrand: React.FC<SightlineBrandProps> = ({
         className={
           isLarge
             ? 'text-[26px] sm:text-[30px] font-bold tracking-tight leading-none'
-            : 'text-[16px] sm:text-[19px] lg:text-[23px] font-bold tracking-tight leading-none'
+            : 'sightline-brand-text text-[16px] sm:text-[19px] lg:text-[23px] font-bold tracking-tight leading-none'
         }
       >
         SightLine
@@ -46,7 +46,7 @@ export const SightlineBrand: React.FC<SightlineBrandProps> = ({
   );
 
   const sharedClasses = `inline-flex items-center select-none text-[#34393E] ${
-    isLarge ? 'gap-3' : 'gap-2 sm:gap-2.5'
+    isLarge ? 'gap-3' : 'sightline-brand-sm gap-2 sm:gap-2.5'
   } ${className}`;
 
   if (onClick) {
