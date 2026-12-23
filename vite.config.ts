@@ -25,8 +25,9 @@ function sightlineServiceWorkerPlugin(): Plugin {
           const full = path.join(dir, entry.name);
           const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
 
-          // Exclude chat attachments, screenshots, source maps, and sw.js itself
+          // Exclude chat attachments, screenshots, og-image.png, source maps, and sw.js itself
           if (rel === 'sw.js') continue;
+          if (rel === 'og-image.png') continue;
           if (rel.startsWith('assets/aistudio')) continue;
           if (rel.startsWith('screenshots')) continue;
 
