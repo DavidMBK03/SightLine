@@ -54,6 +54,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
   onBrandClick,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragRectRef = useRef<DOMRect | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [svgScale, setSvgScale] = useState(1);
   const [isAnyTablet, setIsAnyTablet] = useState<boolean>(() =>
@@ -161,6 +162,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
       } catch {
         // Safe fallback
       }
+      dragRectRef.current = event.currentTarget.getBoundingClientRect();
       dragStartRef.current = {
         x: event.clientX,
         y: event.clientY,
@@ -176,8 +178,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<SVGSVGElement>) => {
       if (!isDragging) return;
-      const svg = svgRef.current;
-      const rect = svg?.getBoundingClientRect();
+      const rect = dragRectRef.current;
       const pxPerSvgUnit = rect
         ? Math.max(0.25, Math.min(rect.width / SIDE_VIEW.width, rect.height / SIDE_VIEW.height))
         : 0.65;
@@ -202,6 +203,7 @@ export const SideProfilePanel: React.FC<SideProfilePanelProps> = ({
     } catch {
       // Safe cleanup
     }
+    dragRectRef.current = null;
     onDragEnd();
     setIsDragging(false);
   }, [onDragEnd]);

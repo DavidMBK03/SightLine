@@ -38,7 +38,7 @@ function useMediaMatches(query: string): boolean {
   return matches;
 }
 
-export const ControlPanel: React.FC<ControlPanelProps> = ({
+export const ControlPanel: React.FC<ControlPanelProps> = React.memo(({
   weaponType,
   focusMode,
   onSelectWeaponType,
@@ -556,4 +556,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       </button>
     </nav>
   );
-};
+});
+
+ControlPanel.displayName = 'ControlPanel';
